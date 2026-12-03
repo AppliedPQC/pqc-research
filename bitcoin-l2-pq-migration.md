@@ -404,10 +404,27 @@ per-level hash but pay in verifier work and require changing the prover's
 commitment scheme; their cost in script is unmeasured.
 
 **Garbled.** A binary-field STARK verifier, WHIR over $`\mathrm{GF}(2^{128})`$ with Blake3,
-garbled as in BitVM3, has $`9.4 \times 10^7`$ non-free gates and garbles to 1.5 GB for a
-$`2^{18}`$-row trace at 104 bits of soundness, about thirty times fewer non-free gates
-than the garbled Groth16 verifier
-([Garbling a Hash-Based STARK Verifier for Bitcoin](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/whir-gc/paper/garbled-stark-verifier.pdf)).
+garbled as in BitVM3, is measured in the repository's public code at
+$`9.4 \times 10^7`$ non-free gates and 1.5 GB for a $`2^{18}`$-row Keccak-f trace at 104
+bits of soundness, and at $`2.18 \times 10^8`$ non-free gates, 3.49 GB and 564,552 input
+bits for a zkVM proof brought through four recursion levels
+([`bitcoin-stark-verifier`](https://github.com/GOATNetwork/bitcoin-stark-verifier)).
+The latest revision of the paper proves Ethereum mainnet block 26,206,588 the same
+way and shortens the final proof further: its verifier has $`1.754 \times 10^8`$
+non-free gates, about fifteen times fewer than the $`2.7 \times 10^9`$ of the
+Boolean-garbled Groth16 verifier, with 2.81 GB of garbled tables and 520,832 input
+bits, and publishing that input under translated Winternitz keys takes 3.93 MvB in
+41 standard transactions
+([Duan et al., *Toward Efficient Post-Quantum Bitcoin Bridges*](https://eprint.iacr.org/2026/2877)).
+These figures rest on Plonky3, Ziren and garbling revisions that are unpublished,
+and the public commits do not rebuild the level-4 figures exactly. The operator
+garbles the verifier once and proves the garbling correct in place of
+cut-and-choose, so one instance is stored, 2.61 GiB of garbled tables and 0.89 GiB
+of input-label translation tables, against seven instances of 40.5 GiB of garbled
+tables for BitVM3's garbled Groth16. Off-chain storage falls, and the
+authenticated proof input becomes the dominant on-chain cost: BitVM3 publishes
+Groth16's input in about 2.4 kvB, with Schnorr adaptor signatures that are not
+post-quantum.
 The field and the hash, more than the proof system, determine the cost of a
 garbled verifier: as a Boolean circuit, a Poseidon2 permutation over a 31-bit
 prime field costs about 120 Blake3 compressions, so a proof committed with an
@@ -415,7 +432,21 @@ algebraic hash over a prime field is better wrapped into a binary-field proof
 than garbled directly. Ziren, the zkVM in the case study, defines exactly this
 route alongside its pairing-based wrap: a binary stage over $`\mathrm{GF}(2^{128})`$ with Blake3
 and a narrow recursion reduce its proof to one whose verifier is a compact
-Boolean circuit ([Duan et al.](https://eprint.iacr.org/2026/2330)).
+Boolean circuit ([Duan et al.](https://eprint.iacr.org/2026/2330)), and the
+Ethereum-block measurement above is of that route.
+
+A hash-based verifier is necessary for post-quantum security but not sufficient.
+The same work estimates the generic quantum search scale of each component of
+the measured configuration
+([Duan et al., §6.1](https://github.com/GOATNetwork/bitcoin-stark-verifier/tree/main/paper)):
+about 64 bits for the 128-bit garbling labels and the output hashlock, 66.7 bits
+for collisions in the 200-bit Merkle digests of Ziren's recursion path, and 54.5
+bits for the Lamport input keys under multi-target preimage search over 520,832
+inputs. The composed soundness of the recursive WHIR proof is not instantiated,
+and the proof of correct garbling, which must itself be hash-based, is not
+constructed. A common target of 100 quantum bits calls for 256-bit labels, Merkle
+digests of about three times the target, and at least 219 bits of preimage
+entropy per input key, each paid in gates, storage or input.
 
 Both routes are feasible without a soft fork. What remains is integration into
 the dispute protocol and a choice by cost. The integration is a rebuild rather
@@ -539,7 +570,13 @@ from both directions and should be tracked as one dependency.
 
 GOAT is a Bitcoin L2 with a CometBFT and Cosmos SDK consensus layer, an EVM
 execution layer, and a BitVM2-style bridge whose dispute protocol is moving to
-garbled verification. Table 8 maps its surfaces onto the taxonomy.
+garbled verification. Its proof system, the Ziren zkVM, is hash-based: shards and
+recursion commit with Poseidon2 over the 31-bit KoalaBear field and open through
+WHIR, and "every component of the compressed proof is hash-based"
+([Duan et al.](https://eprint.iacr.org/2026/2330)). The bridge does not verify that
+proof directly. Its node requests Ziren's terminal SNARK, a Groth16 proof over
+BN254, and the garbling stack verifies Groth16 or a designated-verifier SNARK over
+BN254 or the binary curve sect233k1. Table 8 maps its surfaces onto the taxonomy.
 
 **Table 8.** The surfaces of GOAT against the taxonomy of Table 1 and the roadmap
 of Table 2.
@@ -548,7 +585,7 @@ of Table 2.
 | --- | --- | --- | --- | --- | --- |
 | 1 | Settlement outputs | secp256k1 / Schnorr | broken | bounded only | Bitcoin |
 | 2 | Peg-in covenant | MuSig2 N-of-N, presigned | broken | bounded only | GOAT, within Bitcoin's output types |
-| 3 | Bridge proof system | Ziren STARK, Groth16/BN254 wrap, garbled verifier and witness encryption | broken at the wrap and the verifiers built on it | replacement introduced and measured | GOAT, with ZKM |
+| 3 | Bridge proof system | Ziren, hash-based through the compressed proof; terminal Groth16/BN254 SNARK, garbled pairing-based or designated-verifier verifier, and witness encryption | post-quantum through the compressed proof; broken at the terminal SNARK and the verifiers built on it | replacement measured end to end | GOAT, with ZKM |
 | 4 | Bridge commitments | Winternitz one-time signatures | post-quantum | — | — |
 | 5 | Consensus keys | secp256k1 | broken until rotated | design published | GOAT |
 | 6 | Execution accounts | secp256k1 ECDSA | broken | follows Ethereum | Ethereum, inherited |
@@ -556,17 +593,24 @@ of Table 2.
 
 *Notes.* Row numbers follow Table 1. "Broken" is conditional on a
 cryptographically relevant quantum computer. "Roadmap stage" is the furthest step
-of Table 2 reached as of October 2026. "Bounded only" means that no replacement
+of Table 2 that GOAT has reached. "Bounded only" means that no replacement
 exists yet and exposure is limited by the output policy of section 5.
 
-Three observations follow. The bridge's Bitcoin-side plumbing is already
-post-quantum while its cryptographic content is not, which reframes the work on
-row 3 from a rewrite into the replacement of one relation: the bridge carries
-values into script through Winternitz commitments, but the relation those
-commitments carry is a pairing equation. Ziren, the bridge's
-zkVM, already defines the hash-based route that replaces the wrap, so the
-remaining work on row 3 lies in the garbling stack and the dispute protocol rather
-than in the prover. And the consensus keys, the only surface with a published
+Three observations follow. Row 3 is hash-based on both sides of a single
+pairing-based layer: the proof system below it and the Winternitz commitments
+that carry values into script above it are post-quantum, and only the terminal
+SNARK between them, with the garbled verifier built on it, is not. The work on
+row 3 is therefore not a migration of the proof system but the removal of that
+one layer, the step section 6.1 warns is easy to leave in place. Ziren already
+defines the route that removes it, a binary stage and narrow recursion ending in
+a garbled hash-based verifier, and the route has been measured: at
+$`2.18 \times 10^8`$ non-free gates in the public code, and on an Ethereum block at
+$`1.754 \times 10^8`$ non-free gates and 3.93 MvB of dispute-time input in the latest
+revision of the paper ([Duan et al.](https://eprint.iacr.org/2026/2877)). The remaining work is in the
+garbling stack and the dispute protocol: a hash-based proof that the single
+garbling is correct, labels, digests and input keys raised to a common quantum
+target (section 6.4), the presigned transaction graph, and a bridge node that
+requests the binary-stage proof in place of Groth16. And the consensus keys, the only surface with a published
 migration design, are also the least costly, which makes them a natural first
 deployment of post-quantum cryptography in the stack even though the bridge is
 the more severe exposure.
@@ -585,7 +629,9 @@ order of $`10^8`$ gates.
 
 The analysis has three limits. One L2 has been examined in depth, so the taxonomy
 rests on a single case. The hash-based verifiers are measured on proofs of
-Plonky3's systems and of Ziren's experimental garbled route, not yet on a deployed
+Plonky3's systems and on Ziren proofs through its binary route, whose Plonky3 and
+Ziren changes are unreviewed and, for the Ethereum-block figures, unpublished, at
+component security levels below a common quantum target, and not on a deployed
 dispute protocol. And several designs discussed, among them BIP-360, BIP-361,
 SHRINCS, Deferred Binding and the Ethereum account proposals, are drafts whose
 details may change.
@@ -617,7 +663,8 @@ details may change.
 - GOAT Research, *Deferred Binding: Extending BABE for Dynamic Public Inputs in GOAT BitVM3* — <https://hackmd.io/@goatresearch/HkKp2g1Zfl>
 - GOAT, *Partial-Binding Witness Encryption over Groth16* — <https://github.com/GOATNetwork/bitvm-gc/blob/main/docs/partial_binding_we.tex>
 - S. Duan, J. Yin, B. Hou, V. Pham, E. Zhu, M. Guo, *Ziren: Succinct Arguments for MIPS32 Execution*, Cryptology ePrint Archive 2026/2330 — <https://eprint.iacr.org/2026/2330>
-- *Garbling a Hash-Based STARK Verifier for Bitcoin*, and the measured verifiers in script and garbled — <https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/whir-gc/paper/garbled-stark-verifier.pdf>, <https://github.com/GOATNetwork/bitcoin-stark-verifier>
+- S. Duan, V. Pham, B. Hou, E. Zhu, J. Yin, *Toward Efficient Post-Quantum Bitcoin Bridges*, Cryptology ePrint Archive 2026/2877 — <https://eprint.iacr.org/2026/2877>
+- `GOATNetwork/bitcoin-stark-verifier`, the latest revision of that paper and the measured verifiers in script and garbled — <https://github.com/GOATNetwork/bitcoin-stark-verifier/tree/main/paper>, <https://github.com/GOATNetwork/bitcoin-stark-verifier>
 
 **Consensus and execution layers**
 
