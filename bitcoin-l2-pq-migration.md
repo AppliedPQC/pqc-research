@@ -404,18 +404,27 @@ per-level hash but pay in verifier work and require changing the prover's
 commitment scheme; their cost in script is unmeasured.
 
 **Garbled.** A binary-field STARK verifier, WHIR over $`\mathrm{GF}(2^{128})`$ with Blake3,
-garbled as in BitVM3, has been measured on a zkVM's proof of Ethereum mainnet block
-26,206,588 brought through four recursion levels. The final verifier has
-$`1.754 \times 10^8`$ non-free gates, about fifteen times fewer than the
-$`2.7 \times 10^9`$ of the Boolean-garbled Groth16 verifier, with 2.81 GB of garbled
-tables and 520,832 input bits; publishing that input under translated Winternitz
-keys takes 3.93 MvB in 41 standard transactions
+garbled as in BitVM3, is measured in the repository's public code at
+$`9.4 \times 10^7`$ non-free gates and 1.5 GB for a $`2^{18}`$-row Keccak-f trace at 104
+bits of soundness, and at $`2.18 \times 10^8`$ non-free gates, 3.49 GB and 564,552 input
+bits for a zkVM proof brought through four recursion levels
+([`bitcoin-stark-verifier`](https://github.com/GOATNetwork/bitcoin-stark-verifier)).
+The latest revision of the paper proves Ethereum mainnet block 26,206,588 the same
+way and shortens the final proof further: its verifier has $`1.754 \times 10^8`$
+non-free gates, about fifteen times fewer than the $`2.7 \times 10^9`$ of the
+Boolean-garbled Groth16 verifier, with 2.81 GB of garbled tables and 520,832 input
+bits, and publishing that input under translated Winternitz keys takes 3.93 MvB in
+41 standard transactions
 ([Duan et al., *Toward Efficient Post-Quantum Bitcoin Bridges*](https://eprint.iacr.org/2026/2877)).
-The operator garbles the verifier once and proves the garbling correct in place of
-cut-and-choose, so one instance of 3.5 GiB of tables is stored, against seven
-instances of 40.5 GiB for BitVM3's garbled Groth16. Off-chain storage falls, and the
-authenticated proof input, about 2.4 kvB for Groth16, becomes the dominant on-chain
-cost.
+These figures rest on Plonky3, Ziren and garbling revisions that are unpublished,
+and the public commits do not rebuild the level-4 figures exactly. The operator
+garbles the verifier once and proves the garbling correct in place of
+cut-and-choose, so one instance is stored, 2.61 GiB of garbled tables and 0.89 GiB
+of input-label translation tables, against seven instances of 40.5 GiB of garbled
+tables for BitVM3's garbled Groth16. Off-chain storage falls, and the
+authenticated proof input becomes the dominant on-chain cost: BitVM3 publishes
+Groth16's input in about 2.4 kvB, with Schnorr adaptor signatures that are not
+post-quantum.
 The field and the hash, more than the proof system, determine the cost of a
 garbled verifier: as a Boolean circuit, a Poseidon2 permutation over a 31-bit
 prime field costs about 120 Blake3 compressions, so a proof committed with an
@@ -594,9 +603,10 @@ SNARK between them, with the garbled verifier built on it, is not. The work on
 row 3 is therefore not a migration of the proof system but the removal of that
 one layer, the step section 6.1 warns is easy to leave in place. Ziren already
 defines the route that removes it, a binary stage and narrow recursion ending in
-a garbled hash-based verifier, and the route has been measured on an Ethereum
-block at $`1.754 \times 10^8`$ non-free gates and 3.93 MvB of dispute-time input
-([Duan et al.](https://eprint.iacr.org/2026/2877)). The remaining work is in the
+a garbled hash-based verifier, and the route has been measured: at
+$`2.18 \times 10^8`$ non-free gates in the public code, and on an Ethereum block at
+$`1.754 \times 10^8`$ non-free gates and 3.93 MvB of dispute-time input in the latest
+revision of the paper ([Duan et al.](https://eprint.iacr.org/2026/2877)). The remaining work is in the
 garbling stack and the dispute protocol: a hash-based proof that the single
 garbling is correct, labels, digests and input keys raised to a common quantum
 target (section 6.4), the presigned transaction graph, and a bridge node that
@@ -619,9 +629,10 @@ order of $`10^8`$ gates.
 
 The analysis has three limits. One L2 has been examined in depth, so the taxonomy
 rests on a single case. The hash-based verifiers are measured on proofs of
-Plonky3's systems and on a Ziren proof of an Ethereum block through its binary
-route, whose Plonky3 and Ziren changes are unreviewed, at component security
-levels below a common quantum target, and not on a deployed dispute protocol. And several designs discussed, among them BIP-360, BIP-361,
+Plonky3's systems and on Ziren proofs through its binary route, whose Plonky3 and
+Ziren changes are unreviewed and, for the Ethereum-block figures, unpublished, at
+component security levels below a common quantum target, and not on a deployed
+dispute protocol. And several designs discussed, among them BIP-360, BIP-361,
 SHRINCS, Deferred Binding and the Ethereum account proposals, are drafts whose
 details may change.
 
