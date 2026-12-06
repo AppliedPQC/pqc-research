@@ -12,11 +12,10 @@
 > - The ICCS notices and submission requirements for China's NGCC (20 September 2026).
 > - The two IACR ePrint reports on the NGCC first round.
 > - BSI's October 2026 statement on Classic McEliece.
-> - The agencies' own pages for Australia, Canada, the EU, France, Singapore and the UK.
+> - The national agencies' and regulators' own documents, listed under Sources.
 >
 > Sizes and speeds come from the PQShield benchmarks (data of 2 December 2026,
-> CC BY-SA 4.0). Some national details come only from the PQC Security country
-> tracker (reviewed 4 December 2026); the last section lists which.
+> CC BY-SA 4.0).
 >
 > This is a snapshot, not a maintained document. Standards and attacks move
 > quickly, so check the date.
@@ -319,36 +318,43 @@ algorithms.
 2026) accepts ML-KEM, FrodoKEM and ML-DSA only in hybrid with a classical
 scheme; SLH-DSA may be used on its own. The guide says to aim for post-quantum
 security where a mechanism will be used after 1 January 2030, or where data
-recorded today could be attacked later. ANSSI's transition plan (2022, updated
-December 2023) keeps hybrids through its first two phases and only in a third
-phase, after about 2030, considers making them optional. ANSSI aims to require
-post-quantum cryptography for product qualification from 2027. The state's
-digital security roadmap for 2026–2027 sets milestones for ministries: inventory
-long-lived sensitive data by end-2026, identify affected components by end-2027,
-deploy post-quantum cryptography on all *Diffusion Restreinte* systems before
-end-2030, and from 2030 buy only encryption products that include it. ANSSI's FAQ
-is explicit that its recommendations are not a regulatory obligation outside the
-regulated scope.
+recorded today could be attacked later. ANSSI's FAQ says it aims to introduce
+post-quantum requirements for products entering qualification from 2027, and that
+its post-quantum recommendations, hybridisation included, are not yet a
+regulatory obligation. The state's digital security roadmap for 2026–2027 asks
+ministries to:
+- inventory, by end-2026, the long-lived sensitive data that should move first;
+- identify the technical building blocks involved (encryption, signature) before
+  end-2027;
+- deploy post-quantum cryptography on every system handling *Diffusion
+  Restreinte* information before end-2030;
+- from 2030, deploy only encryption products that include post-quantum
+  cryptography.
 
 **Germany (BSI).** BSI's technical guideline TR-02102-1 recommends ML-KEM-768
 and ML-KEM-1024, ML-DSA-65 and ML-DSA-87, and FrodoKEM, combined with a classical
 scheme wherever possible. On 11 February 2026 BSI announced end dates for
 classical cryptography: RSA and elliptic curves should not be used alone for
 encryption after end-2031, or after end-2030 for the most sensitive uses, and
-the end for classical-only signatures is planned for 2035. In September 2026
-BSI and the interior and digital ministries published a national implementation
-of the EU roadmap, with a cryptographic inventory by end-2026, high-risk systems
-quantum-safe by 2030 and near-complete migration by 2035. In October 2026 BSI
-advised against Classic McEliece for new developments.
+the end for classical-only signatures is planned for 2035. On 11 September 2026
+BSI and the interior and digital ministries published a joint national
+implementation of the EU roadmap. It asks organisations to finish preparation and
+planning ("PQC readiness") and take first steps by end-2026, to make high-risk use
+cases quantum-safe by end-2030 and medium-risk ones by end-2035, and to migrate
+as many systems as possible by 2035. In October 2026 BSI advised against Classic
+McEliece for new developments, and on 3 December, citing recent publications by
+AI companies and US agencies, it repeated its call for a fast migration.
 
 **United Kingdom (NCSC).** The National Cyber Security Centre sets three
 milestones: discovery and a plan by 2028, highest-priority migration by 2031, and
 full migration by 2035. It recommends ML-KEM-768 and ML-DSA-65 for most uses, and
 says all the parameter sets of ML-KEM and ML-DSA give acceptable security for
 personal, enterprise and OFFICIAL-tier government information. Hybrids are
-optional and treated as an interim measure. This is guidance, not law. In
-November 2026 the FCA, the PRA and the Bank of England told financial firms not
-to wait for the NCSC milestones.
+optional and treated as an interim measure. This is guidance, not law. On
+4 November 2026 the FCA told financial firms that they "should not wait for these
+milestones before acting", and on 19 November the PRA, the FCA and the Bank of
+England jointly published effective practices for managing quantum-computing
+risk.
 
 **The EU level.** The EU's coordinated implementation roadmap asks member states
 to have national roadmaps and first steps by end-2026, high-risk use cases
@@ -362,45 +368,46 @@ the NIST algorithms rather than designing its own. On 30 March 2026 it added a
 post-quantum table to its e-Government Recommended Ciphers List with ML-KEM-768
 and ML-KEM-1024, alongside AES-192, AES-256, SHA-384, SHA-512, SHA3-384 and
 SHA3-512. No signatures are listed yet: ML-DSA and SLH-DSA are to be added once
-their evaluations finish, expected in fiscal 2026. The government aims to
-migrate its own systems to post-quantum cryptography by 2035 as a general rule,
-and the Financial Services Agency advises banks to have high-priority systems
-ready by the mid-2030s.
+their evaluations finish, expected in fiscal 2026, and a further revision of the
+list was open for public comment from 27 October to 11 November 2026. The
+government's Cybersecurity Strategy, a Cabinet decision, aims to migrate
+government systems by 2035 as a general rule, with a roadmap due in fiscal 2026.
+For banks, a Financial Services Agency study group recommended in November 2024
+that high-priority systems be able to use post-quantum algorithms by the
+mid-2030s.
 
 ### Russia (TC 26 and the GOST track)
 
 Russia's cryptographic standards are the GOST series, maintained by Technical
-Committee 26 ("Cryptographic Information Protection") under Rosstandart, with the
-FSB as lead regulator. TC 26's Working Group 2.5, on post-quantum mechanisms, has
-operated since 2019. No post-quantum GOST standard has been adopted and no target
-date has been published. Once one is adopted, it would presumably apply as other
-GOST standards do: mandatory in Russian government systems and in regulated
-sectors such as banking, where the central bank already requires GOST
-algorithms.
+Committee 26 ("Cryptographic Information Protection") under Rosstandart, whose
+subcommittees are chaired by FSB officials. TC 26 has a Working Group 2.5 on
+post-quantum cryptographic mechanisms, led by researchers from the company
+Kryptonite. It has announced no post-quantum standard and no target date.
 
 ### India
 
-India has no single national post-quantum mandate. It has three layers instead:
+In India the concrete requirements come from guidance and from financial
+regulators:
 
-- **A technical specification from CERT-In.** Its *Technical Guidelines on SBOM,
-  QBOM & CBOM, AIBOM and HBOM* (version 2.0, 9 July 2025) define cryptographic
-  bills of materials in detail and name CycloneDX and SPDX as formats. They are
-  not binding.
-- **A national roadmap from the Department of Science and Technology.** It sets
-  2029 for critical information infrastructure and 2033 for other enterprises,
-  for sectoral regulators to make binding.
-- **Binding requirements from financial regulators.** IRDAI requires insurers to
-  keep a cryptographic asset inventory, and SEBI requires the same of
-  securities-market entities. IFSCA requires market infrastructure in GIFT IFSC
-  to run a yearly cryptographic risk assessment and keep a PQC roadmap naming
-  FIPS 203, 204 and 205.
+- **CERT-In's technical guidelines.** Its *Technical Guidelines on SBOM, QBOM &
+  CBOM, AIBOM and HBOM* (version 2.0, 9 July 2025) define cryptographic bills of
+  materials and name SPDX and CycloneDX as formats. They are guidelines, which
+  encourage rather than require.
+- **SEBI.** Its 2025–26 annual report says it has issued directions requiring
+  regulated entities to keep a comprehensive cryptographic asset inventory,
+  assess post-quantum cryptography and quantum key distribution, improve
+  cryptographic agility and develop a roadmap.
+- **IFSCA.** Its circular of 20 April 2026 requires the market infrastructure
+  institutions in GIFT IFSC to include post-quantum risks in an annual risk
+  assessment and to establish a roadmap for adopting PQC standards such as FIPS
+  203, 204 and 205.
 
 ### Canada, Australia, Singapore
 
 **Canada.** A Treasury Board policy notice, in force since 9 October 2025,
 covers every Government of Canada system that uses cryptography:
 - High-priority systems are to be migrated by end-2031 and the rest by end-2035.
-- Records of cryptographic systems are due by April 2028.
+- Departmental IT system records are to be updated by 1 April 2028.
 
 The Cyber Centre's guidance ITSP.40.111 (version 5) lists ML-KEM, ML-DSA and
 SLH-DSA, and the stateful hash-based signatures LMS and XMSS.
@@ -417,11 +424,12 @@ The ISM's cryptography guidelines name ML-KEM-1024 and ML-DSA-87 for use after
 **Singapore.** The Cyber Security Agency set a 2031 target for critical
 information infrastructure. It encourages other organisations to have a
 migration plan by end-2027 and to complete migration by 2035. Its Quantum-Safe
-Migration Handbook (July 2026) points to ML-KEM, ML-DSA and SLH-DSA, with LMS and
-XMSS for firmware signing. In a November 2026 consultation, the Monetary
-Authority of Singapore proposed that financial institutions have a plan by end-2027,
-migrate critical systems by 2030 and complete the rest by 2034. Neither is yet a
-legal obligation.
+Migration Handbook (version 1, 16 July 2026) recommends ML-KEM, ML-DSA and
+SLH-DSA, with LMS and XMSS for firmware signing only. In a consultation of
+6 November 2026, the Monetary Authority of Singapore proposed that financial
+institutions have a migration plan by 31 December 2027, migrate critical systems
+by end-2030 and complete the rest by end-2034. Neither is yet a legal
+obligation.
 
 ### The international standards bodies
 
@@ -457,11 +465,11 @@ Russia's.
 | Canada (TBS, Cyber Centre) | Convergent | ML-KEM, ML-DSA, SLH-DSA, LMS, XMSS | High-priority by 2031, the rest by 2035 |
 | Australia (ASD) | Convergent | ML-KEM-1024, ML-DSA-87 after 2030 | Complete by end-2030 |
 | Singapore (CSA, MAS) | Convergent | ML-KEM, ML-DSA, SLH-DSA; LMS, XMSS for firmware | Critical infrastructure by 2031; others by 2035 |
-| India (CERT-In, DST, regulators) | Convergent | FIPS 203/204/205 named | Critical infrastructure 2029, other enterprises 2033 |
+| India (CERT-In, SEBI, IFSCA) | Convergent | FIPS 203/204/205 named by IFSCA | Set per regulator |
 | South Korea (KpqC) | Own competition | NTRU+, SMAUG-T (KEMs); AIMer, HAETAE (signatures) | None published |
 | ISO/IEC 18033-2 Amd 2 | International | ML-KEM, FrodoKEM, Classic McEliece | Published 2026 |
 | China (ICCS NGCC) | Sovereign | 119 first-round candidates; excludes algorithms standardised elsewhere | Round 1 ends June 2027; no migration deadline |
-| Russia (TC 26, GOST) | Sovereign | Working group since 2019; no standard adopted | None published |
+| Russia (TC 26, GOST) | Sovereign | Working group on post-quantum mechanisms; no standard announced | None published |
 
 ## What has been broken, and why it matters
 
@@ -503,10 +511,10 @@ Outside the federal government the 2035 date binds nothing directly. It is,
 though, the date a FIPS 140 module stops accepting RSA and elliptic curves, so
 anything sold into regulated markets inherits it.
 
-The convergent track's dates run from 2029 to 2035:
-- India's critical infrastructure target is 2029.
-- Australia's and the EU's high-risk deadlines are 2030, as is France's for
-  restricted systems.
+The convergent track's dates run from 2030 to 2035:
+- Australia's, Germany's and the EU's high-risk deadlines are 2030, as is
+  France's for restricted systems; Singapore's financial regulator proposes 2030
+  for critical systems.
 - Canada's and the UK's high-priority deadlines are 2031.
 - Most full-migration targets are 2035.
 
@@ -539,16 +547,6 @@ application. It also absorbs a reversal like BSI's on Classic McEliece.
   not be read, because the ISO catalogue blocks automated access. The three KEMs
   listed come from the amendment's published sample pages and the FrodoKEM
   team's IETF 122 report.
-- **National details taken from the PQC Security tracker and not checked against
-  the issuers' own documents:**
-  - France: the 2026–2027 state roadmap.
-  - Germany: the September 2026 national implementation.
-  - UK: the November 2026 statement by the financial regulators.
-  - Japan: the government's 2035 target and the FSA's advice.
-  - India: all entries.
-  - Canada: the April 2028 records deadline.
-  - Singapore: the handbook's contents and the MAS consultation.
-  - Russia: the TC 26 working group and the central bank's rules.
 
 ## Sources
 
@@ -590,19 +588,30 @@ application. It also absorbs a reversal like BSI's on Classic McEliece.
 **National agencies**
 - ANSSI, *Guide des mécanismes cryptographiques* (PG-083), version 3.00, 20 March 2026 — <https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-mecanismes-crypto-3.00.pdf>
 - ANSSI, PQC FAQ — <https://cyber.gouv.fr/enjeux-technologiques/cryptographie-post-quantique/faq-pqc/>
+- Prime Minister's office (SGDSN), *Feuille de route de la sécurité numérique de l'État 2026-2027*, April 2026, action 10 (copy published by Hexatrust) — <https://www.hexatrust.com/wp-content/uploads/2026/04/feuille-de-route-securite-numerique-de-letat_2026-2027.pdf>
 - BSI, end of classical encryption (press release), 11 February 2026 — <https://www.bsi.bund.de/DE/Service-Navi/Presse/Pressemitteilungen/Presse2026/260211_Ende_klassischer_Verschluesselungsverfahren.html>
 - BSI, BMI and BMDS, *Nationale Umsetzung der EU-Roadmap zur Umstellung auf Post-Quanten-Kryptografie*, 11 September 2026 — <https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Krypto/Leitlinie-Umstellung-PQC.pdf>
+- BSI, *BSI rät zu zügigem und konsequentem Umstieg auf quantensichere Kryptografie*, 3 December 2026 — <https://www.bsi.bund.de/DE/Service-Navi/Presse/Pressemitteilungen/Presse2026/261203_Umstieg_quantensichere_Kryptografie.html>
 - NCSC, *Timelines for migration to post-quantum cryptography* — <https://www.ncsc.gov.uk/guidance/pqc-migration-timelines>
 - NCSC, *Next steps in preparing for post-quantum cryptography* — <https://www.ncsc.gov.uk/paper/next-steps-in-preparing-for-post-quantum-cryptography>
+- FCA, *Act now to be resilient in the quantum future*, 4 November 2026 — <https://www.fca.org.uk/news/blogs/act-now-be-resilient-quantum-future>
+- PRA, FCA and Bank of England, *Effective practices: cyber risk and resilience management relating to quantum computing*, 19 November 2026 — <https://www.bankofengland.co.uk/prudential-regulation/publication/2026/november/effective-practices-cyber-risk-and-resilience-management-relating-to-quantum-computing>
 - EU, *Coordinated Implementation Roadmap for the Transition to Post-Quantum Cryptography* — <https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography>
 - CRYPTREC, *Ciphers List* LS-0001-2022R2, updated 30 March 2026 — <https://www.cryptrec.go.jp/list/cryptrec-ls-0001-2022r2.pdf>
-- TBS Canada, *Migrating the Government of Canada to Post-Quantum Cryptography*, 9 October 2025 — <https://www.canada.ca/en/government/system/digital-government/policies-standards/spin/migrating-government-canada-post-quantum-cryptography.html>
+- CRYPTREC, activity report to the 2026 symposium, 31 July 2026 (the 2035 target and the fiscal-2026 roadmap) — <https://www.cryptrec.go.jp/symposium/2026_cryptrec-adv.pdf>
+- MIC, Digital Agency and METI, call for comments on the PQC revision of the CRYPTREC list, 27 October 2026 — <https://www.cryptrec.go.jp/topics/cryptrec_202610_listpc.html>
+- FSA study group on post-quantum cryptography for deposit-taking institutions, report, 26 November 2024 — <https://www.fsa.go.jp/singi/pqc/houkokusyo.pdf>
+- TBS Canada, *Migrating the Government of Canada to Post-Quantum Cryptography* (Security Policy Implementation Notice), effective 9 October 2025 — <https://www.canada.ca/en/government/system/digital-government/policies-standards/spin/migrating-government-canada-post-quantum-cryptography.html>
 - Canadian Centre for Cyber Security, ITSP.40.111, version 5 — <https://cyber.gc.ca/en/guidance/cryptographic-algorithms-unclassified-protected-and-protected-b-information-itsp40111>
 - ASD, *Planning for post-quantum cryptography* — <https://www.cyber.gov.au/publication/planning-for-post-quantum-cryptography>
 - ASD, ISM *Guidelines for Cryptography*, September 2026 — <https://www.cyber.gov.au/ism/2026-09/guidelines-for-cryptography>
 - CSA Singapore, advisory on quantum-safe migration — <https://www.csa.gov.sg/alerts-and-advisories/advisories/advisory-on-quantum-safe-migration-for-organisations/>
+- CSA Singapore, *CSA sets out quantum-safe migration timeline for organisations and launches new grant* — <https://www.csa.gov.sg/news-events/press-releases/csa-sets-out-quantum-safe-migration-timeline-for-organisations-and-launches-new-grant>
+- CSA Singapore, *Quantum-Safe Migration Handbook*, version 1, 16 July 2026 — <https://isomer-user-content.by.gov.sg/36/350e4bd5-fa25-4609-8e78-5e159d9da245/CSA's%20Quantum-Safe%20Handbook%20V1%20Dtd%2016%20Jul%2026.pdf>
+- MAS, *Consultation Paper on Quantum-Safe Migration Guidance and Timelines for the Financial Sector* (P019-2026), 6 November 2026 — <https://www.mas.gov.sg/publications/consultations/2026/consultation-paper-on-quantum-safe-migration-guidance-and-timelines-for-the-financial-sector>
 - CERT-In, *Technical Guidelines on SBOM, QBOM & CBOM, AIBOM and HBOM*, version 2.0, 9 July 2025 — <https://www.cert-in.org.in/PDF/TechnicalGuidelines-on-SBOM,QBOM&CBOM,AIBOM_and_HBOM_ver2.0.pdf>
-- PQC Security country tracker, reviewed 4 December 2026 — <https://pqc-security.org/countries>
+- SEBI, *Annual Report 2025-26*, chapter 9 (Technology) — <https://www.sebi.gov.in/reports-and-statistics/publications/aug-2026/Chapter%2009.pdf>
+- IFSCA, circular IFSCA-CSD/MSC/2/2026-DCS on cyber security and cyber resilience for market infrastructure institutions, 20 April 2026 — <https://ifsca.gov.in/CommonDirect/ViewFile?id=d575554ec59b09e7fde503d3a8d614a8&fileName=Circular_Guidelines_CSCR_MIIs_20042026_20260420_0617.pdf>
 
 **Benchmarks**
 - PQShield signature and KEM benchmarks (data of 2 December 2026, CC BY-SA 4.0) — <https://pqshield.github.io/nist-sigs-zoo/>
