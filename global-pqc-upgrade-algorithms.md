@@ -1,78 +1,73 @@
-# The global post-quantum upgrade algorithms: a complete inventory
+# The global post-quantum upgrade algorithms
 
-> A dated snapshot of every post-quantum public-key algorithm that is a standard,
-> a selected candidate, or a live first-round candidate anywhere in the world,
-> with the security assumption behind each, the standardising programme, and the
-> concrete sizes and speeds where measured.
+> A dated snapshot of every post-quantum public-key algorithm that is a
+> standard, a selected candidate, or a live first-round candidate anywhere in
+> the world — the security assumption behind each, the programme that carries
+> it, and the concrete sizes and speeds where they have been measured.
 >
 > Checked against primary sources on 6 December 2026: the NIST FIPS pages and
-> NIST IR 8547 (final, October 2026); the PQShield NIST Signatures Zoo
-> (data last changed 2026-12-02, CC BY-SA 4.0); the ICCS/NGCC first-round
-> notices (niccs.org.cn, 20 September 2026); the KpqC and ISO/IEC 18033-2
-> amendment records; the PQC Security country tracker (pqc-security.org,
-> last reviewed 4 December 2026) for the national positions; and the Wikipedia
-> NIST-PQC standardization article.
+> NIST IR 8547 (final, October 2026); the PQShield NIST Signatures Zoo (data
+> last changed 2026-12-02, CC BY-SA 4.0); the ICCS/NGCC first-round notices
+> (niccs.org.cn, 20 September 2026); the KpqC and ISO/IEC 18033-2 amendment
+> records; the PQC Security country tracker (pqc-security.org, last reviewed
+> 4 December 2026) for the national positions; and the Wikipedia NIST-PQC
+> standardization article.
 >
 > This is a snapshot, not a maintained document. Standards and attacks move
-> quickly; check the date at the top of this file.
+> quickly; check the date at the top.
 
-## 0. What "upgrade" means here
+## The problem in one paragraph
 
 A quantum computer running Shor's algorithm breaks every public-key scheme in
-current use — RSA, Diffie–Hellman, ECDSA, EdDSA, ECDH, and China's SM2/SM9 —
-because all of them rest on integer factorisation or the discrete logarithm.
+current use — RSA, Diffie–Hellman, ECDSA, EdDSA, ECDH, and China's SM2 and SM9
+— because all of them rest on integer factorisation or the discrete logarithm.
 An *upgrade* algorithm is a public-key scheme whose hardness assumption is
-believed to survive Shor's algorithm. The candidate assumptions are:
+believed to survive Shor's algorithm. Six families of assumptions are in
+play: lattices (Module-LWE, Ring-LWE, NTRU — the dominant family); codes
+(syndrome decoding, QC-MDPC, the McEliece problem over binary Goppa codes);
+hashes (collision and second-preimage resistance only, as in SPHINCS+ and XMSS);
+multivariate equations (UOV and its relatives); isogenies (SQIsign, after SIKE
+was broken in 2022); and signatures compiled from zero-knowledge proofs
+(MPC-in-the-head), which inherit whatever hard problem sits underneath.
 
-- **Lattices** — Module-LWE / Module-SIS, Ring-LWE, NTRU. The dominant family.
-- **Codes** — syndrome decoding, QC-MDPC, QCSD, rank syndrome decoding, the
-  McEliece problem over binary Goppa codes.
-- **Hashes** — collision and second-preimage resistance only (SPHINCS+, XMSS,
-  and the symmetric-based signature families).
-- **Multivariate** — solving systems of quadratic equations over finite fields
-  (UOV and its relatives).
-- **Isogenies** — the supersingular elliptic-curve isogeny problem (SIKE and
-  SQIsign). SIKE was broken in 2022; SQIsign survives.
-- **MPC-in-the-head / zero-knowledge** — a signature compiled from a
-  zero-knowledge proof, resting on the underlying hard problem (code-based,
-  multivariate, or symmetric).
-
-Symmetric cryptography is *not* part of the upgrade. AES, SHA-2 and SHA-3 are
+Symmetric cryptography is not part of the upgrade. AES, SHA-2 and SHA-3 are
 quantum-resistant by parameter choice — Grover's algorithm costs a square root,
 so AES-256 and SHA-512 keep 128 and 256 bits of quantum security. The upgrade
-is a public-key problem only.
+is a public-key problem, and only a public-key problem.
 
-## 0.1 The shape of the global picture
+## Two tracks, not one
 
-The world is not running one PQC programme. It is running two, and the divide
-is the whole story:
+The world is not running a single post-quantum programme. It is running two,
+and the divide between them is the whole story.
 
-- **The convergent track.** The United States (NIST), the European Union and
-  its national agencies (ANSSI, BSI, NCSC), Japan (CRYPTREC), Canada,
-  Australia, Singapore, and South Korea's KpqC competition all land on the
-  same handful of algorithms — ML-KEM, ML-DSA, SLH-DSA, and the code-based
-  HQC and Classic McEliece as backups. South Korea ran its own competition but
-  selected NTRU+ and SMAUG-T, which are lattice schemes in the NIST family,
-  and submitted them as Korean Industrial Standards. Japan evaluates and
-  approves the NIST algorithms rather than designing its own. This is
-  convergence by interoperability: a system that speaks ML-KEM speaks it
-  everywhere.
+The **convergent track** is the majority. The United States (NIST), the
+European Union and its national agencies (ANSSI, BSI, NCSC), Japan
+(CRYPTREC), Canada, Australia, Singapore, and South Korea's KpqC competition
+all land on the same handful of algorithms: ML-KEM, ML-DSA and SLH-DSA, with
+the code-based HQC and Classic McEliece as backups. South Korea ran its own
+competition but selected NTRU+ and SMAUG-T, lattice schemes in the NIST family,
+and submitted them as Korean Industrial Standards. Japan evaluates and approves
+the NIST algorithms rather than designing its own. This is convergence through
+interoperability: a system that speaks ML-KEM speaks it everywhere.
 
-- **The sovereign track.** China (ICCS/NGCC) and Russia (TC 26, extending the
-  GOST series) run programmes that *exclude* algorithms already standardised
-  elsewhere. China's submission rules forbid NIST-standardised algorithms;
-  Russia's GOST track is structurally independent of NIST. Their winners will
-  not interoperate with the convergent track, and a system scoped to either
-  market needs an additional algorithm family.
+The **sovereign track** is the minority, and it is deliberate. China
+(ICCS/NGCC) and Russia (TC 26, extending the GOST series) run programmes that
+*exclude* algorithms already standardised elsewhere. China's submission rules
+forbid NIST-standardised algorithms; Russia's GOST track is structurally
+independent of NIST. Their winners will not interoperate with the convergent
+track, so a system scoped to either market needs an additional algorithm family
+from the start.
 
-The practical consequence for anyone building across borders: crypto-agility is
-not optional. A product that must work in China and in Europe needs two
-algorithm families from day one, because the two tracks will not converge on
-one set of winners.
+The practical consequence for anyone building across borders is simple:
+crypto-agility is not optional. A product that must work in China and in Europe
+needs two algorithm families from day one, because the two tracks will not
+converge on one set of winners.
 
-## 1. The standardised algorithms
+## The standards that exist today
 
-### 1.1 NIST FIPS — published and final
+### NIST: three final, two pending
+
+NIST's first three post-quantum standards were finalised on 13 August 2024.
 
 | Algorithm | FIPS | Primitive | Assumption | Parameter sets | Status |
 |---|---|---|---|---|---|
@@ -82,9 +77,11 @@ one set of winners.
 
 ML-KEM-768 is the recommended default parameter set (NIST IR 8547, final).
 ML-DSA-44 drops to category 1 if paired with a random bit generator offering
-less than 192 bits of security (IR 8547 footnote).
+less than 192 bits of security.
 
-### 1.2 NIST — selected, standard pending
+Two more are selected but not yet standardised. Falcon (FN-DSA) and HQC were
+both chosen in NIST's process; Falcon as a compact signature and HQC as a
+code-based backup to the lattice-based ML-KEM.
 
 | Algorithm | FIPS | Primitive | Assumption | Parameter sets | Status |
 |---|---|---|---|---|---|
@@ -93,14 +90,14 @@ less than 192 bits of security (IR 8547 footnote).
 
 Falcon's signing relies on floating-point Gaussian sampling, which is hard to
 implement in constant time; NIST cites this as the reason FIPS 206 lags the
-other three. As of mid-2026 the Initial Public Draft had not been released. HQC
-was the fifth algorithm selected, as a code-based backup to the lattice-based
-ML-KEM; a FIPS specifying HQC-KEM is under development, expected final 2027.
+other three, and as of mid-2026 the Initial Public Draft had not been released.
+HQC's FIPS is under development, expected final in 2027.
 
-### 1.3 NIST on-ramp — additional digital signatures
+### NIST's second signature process
 
-A second NIST process, opened in 2022, for signatures outside structured
-lattices. Round 3 (the current round) holds nine candidates:
+Because the first competition produced few signature schemes outside structured
+lattices, NIST opened a second process in 2022. Its third round holds nine
+candidates:
 
 | Algorithm | Primitive family | Assumption |
 |---|---|---|
@@ -118,7 +115,10 @@ HAWK was withdrawn after an AI-assisted attack (Anthropic's Claude Mythos)
 weakened it; parameter adjustments would have made it uncompetitive. NIST has
 indicated the multivariate candidates will probably need a further round.
 
-### 1.4 KpqC — South Korea (selected January 2025)
+### South Korea: KpqC
+
+South Korea ran its own national competition and selected four algorithms in
+January 2025.
 
 | Algorithm | Primitive | Assumption |
 |---|---|---|
@@ -127,9 +127,9 @@ indicated the multivariate candidates will probably need a further round.
 | NTRU+ | KEM | NTRU (lattice) |
 | SMAUG-T | KEM | MLWE / MLWR (lattice) |
 
-### 1.5 ISO/IEC — the 18033-2 amendment
+### ISO/IEC: the 18033-2 amendment
 
-Amendment 2 to ISO/IEC 18033-2 (asymmetric encryption), published June 2026,
+Amendment 2 to ISO/IEC 18033-2 (asymmetric encryption), published in June 2026,
 adds post-quantum KEMs:
 
 | Algorithm | Primitive | Assumption |
@@ -138,28 +138,28 @@ adds post-quantum KEMs:
 | FrodoKEM | KEM | LWE (unstructured) |
 
 Classic McEliece was a NIST round-4 candidate that NIST declined to
-standardise, but ISO standardised it in June 2026. Its keys are large — a
-1 MB public key at level 5 — but its ciphertexts are tiny (96–208 bytes) and
-it has the longest cryptanalytic track record of any KEM.
+standardise, but ISO standardised it in June 2026. Its keys are large — a 1 MB
+public key at level 5 — but its ciphertexts are tiny (96–208 bytes) and it has
+the longest cryptanalytic track record of any KEM.
 
-### 1.6 China — ICCS NGCC
+### China: ICCS NGCC
 
 China's Next-generation Commercial Cryptographic Algorithms program, run by the
-Institute of Commercial Cryptography Standards (ICCS), launched 5 February 2025.
-It **excludes algorithms already standardised elsewhere**, so ML-KEM, ML-DSA and
-the other NIST standards cannot be entered. First-round candidates were
-published 20 September 2026: 84 public-key and 35 hash algorithms (section 3).
-No NGCC algorithm is a standard yet; first-round evaluation is expected to
-finish in June 2027.
+Institute of Commercial Cryptography Standards (ICCS), launched on 5 February
+2025. It excludes algorithms already standardised elsewhere, so ML-KEM, ML-DSA
+and the other NIST standards cannot be entered. First-round candidates were
+published on 20 September 2026: 84 public-key and 35 hash algorithms. No NGCC
+algorithm is a standard yet; first-round evaluation is expected to finish in
+June 2027. The candidates are covered in detail below.
 
-## 2. Concrete sizes and speeds
+## What the algorithms actually cost
 
 Sizes are bytes; speeds are wall-clock medians on an Intel Xeon 6975P-C, from
-the PQShield zoo (data 2026-12-02). "pk" = public key, "sig" = signature,
-"ct" = ciphertext / encapsulated key. Levels are NIST categories for the
-standards, and the programme's own scale for the others.
+the PQShield zoo (data 2026-12-02). "pk" is the public key, "sig" the
+signature, "ct" the ciphertext or encapsulated key. Levels are NIST categories
+for the standards, and each programme's own scale for the others.
 
-### 2.1 KEMs
+### Key encapsulation mechanisms
 
 | Scheme | Programme | Level | pk | ct | Keygen | Encaps | Decaps | Assumption |
 |---|---|---|---:|---:|---:|---:|---:|---|
@@ -179,13 +179,13 @@ standards, and the programme's own scale for the others.
 | SMAUG-T128 | KpqC | 1 | 672 | 672 | 8.3 µs | 6.9 µs | 9.5 µs | MLWE/MLWR |
 | SMAUG-T256 | KpqC | 5 | 1,440 | 1,376 | 14.5 µs | 14.1 µs | 19.1 µs | MLWE/MLWR |
 
-The pattern is immediate: ML-KEM is two to three orders of magnitude smaller
-than the code-based alternatives, and Classic McEliece trades a megabyte public
-key for the smallest ciphertexts and the oldest security record. FrodoKEM is
-the conservative lattice option — unstructured LWE, no algebraic shortcut
-known, at the cost of 9–21 KB keys.
+The pattern is immediate. ML-KEM is two to three orders of magnitude smaller
+than the code-based alternatives. Classic McEliece trades a megabyte public key
+for the smallest ciphertexts and the oldest security record. FrodoKEM is the
+conservative lattice option — unstructured LWE, no algebraic shortcut known —
+at the cost of 9–21 KB keys.
 
-### 2.2 Signatures
+### Digital signatures
 
 | Scheme | Programme | Level | pk | sig | Sign | Verify | Assumption |
 |---|---|---|---:|---:|---:|---:|---|
@@ -209,170 +209,161 @@ known, at the cost of 9–21 KB keys.
 | SDitH-L1-gf2-fast | on-ramp R3 | 1 | 70 | 4,914 | 455 µs | 400 µs | Syndrome dec. |
 | MQOM-L1-gf16-fast-ct | on-ramp R3 | 1 | 64 | 3,316 | 237 µs | 227 µs | MQ |
 
-Two structural facts stand out. First, the hash-based and symmetric schemes
-(ML-DSA's siblings SLH-DSA, AIMer, FAEST) have tiny public keys (32–64 bytes)
-but signatures in the tens of kilobytes — the signature is the cost. Second,
-the multivariate schemes (MAYO, SNOVA, UOV) invert this: small signatures
-(96–272 bytes) but large public keys (up to 447 KB for UOV level 5). Falcon
-sits in the middle on both axes, which is why it was attractive as a compact
-signature before its floating-point sampling proved hard to standardise.
+Two structural facts stand out. The hash-based and symmetric schemes — SLH-DSA,
+AIMer, FAEST — have tiny public keys (32–64 bytes) but signatures in the tens
+of kilobytes; the signature is the cost. The multivariate schemes — MAYO, SNOVA,
+UOV — invert this: small signatures (96–272 bytes) but large public keys, up to
+447 KB for UOV at level 5. Falcon sits in the middle on both axes, which is why
+it was attractive as a compact signature before its floating-point sampling
+proved hard to standardise.
 
-## 3. China's NGCC first round (20 September 2026)
+## China's first round, in detail
 
 ICCS published 119 first-round candidates: 34 digital signatures, 41 key
-encapsulation mechanisms, 9 key-exchange protocols, and 35 hash functions.
-None is a standard. The submission rules exclude NIST-standardised algorithms
-and variants without core modifications, set mandatory classical security
-levels of 128/256/512 bits (quantum 80/128/256), and invite public review.
+encapsulation mechanisms, 9 key-exchange protocols, and 35 hash functions. None
+is a standard. The submission rules exclude NIST-standardised algorithms and
+variants without core modifications, set mandatory classical security levels of
+128, 256 and 512 bits (quantum 80, 128 and 256), and invite public review.
 
-### 3.1 Public-key candidates by family
+The public-key candidates divide by family:
 
-**Lattices (the largest group).** Signatures: Aigis-Sig+, BiT, COMPASS-SIG, CS,
-DARTS, Lynxer, MORNING-ATLAS, Octarine, OPS-DSA, Phoenix, Rhyme, Shuttle,
-YuanYang.DSA. KEMs: Aigis-Enc+, Amoeba, BIKE-MLThre, BW-KEM, CheetahKEM,
-COMPASS-KEM, DKEM, DTRU, FLIT, HARE, HEP-QC, LoongKEM, Lore, MAMBA-Frost,
-MAMBA-Viper, Mithril, NEV, NTRE, OAEP-NTRU, Polar-KEM, PolarLAC, Rudraksh2,
-Scloud+, TRIKE, Weaver, YuanYang.KEM, ZEN.
+- **Lattices**, the largest group. Signatures: Aigis-Sig+, BiT, COMPASS-SIG,
+  CS, DARTS, Lynxer, MORNING-ATLAS, Octarine, OPS-DSA, Phoenix, Rhyme, Shuttle,
+  YuanYang.DSA. KEMs: Aigis-Enc+, Amoeba, BIKE-MLThre, BW-KEM, CheetahKEM,
+  COMPASS-KEM, DKEM, DTRU, FLIT, HARE, HEP-QC, LoongKEM, Lore, MAMBA-Frost,
+  MAMBA-Viper, Mithril, NEV, NTRE, OAEP-NTRU, Polar-KEM, PolarLAC, Rudraksh2,
+  Scloud+, TRIKE, Weaver, YuanYang.KEM, ZEN.
+- **Codes.** Signatures: UVW signature. KEMs: BAG-Loong, BAG-Piglet, BRA, BRQC,
+  C-Multi-UR-AG, Mito, NSS-HQC, QCTM, QUBE, TriQ-KEM.
+- **Isogenies.** Signatures: SQIsign2D-push1/2, SQIsign2D2, SQIsignTriangle.
+  KEMs: QIMEN-PIKE.
+- **MPC-in-the-head.** Signatures: Qing Luan, ReSolveD-ɑ, Sigurd, SYDO, Tins.
+- **Multivariate.** Signatures: DOVE, Origami, TSUOV, VDOO.
+- **Symmetric and hash-based.** Signatures: CEDRUS+C, CEDRUSɑ, Chinith,
+  FlexTree, Galas, GreatWall, Lynxer, Phoenix.
+- **Other.** Facto-DSA (cubic factorisation), TRINE (trilinear form
+  equivalence).
 
-**Codes.** Signatures: UVW signature. KEMs: BAG-Loong, BAG-Piglet, BRA, BRQC,
-C-Multi-UR-AG, Mito, NSS-HQC, QCTM, QUBE, TriQ-KEM.
+The 35 hash candidates are AFS-TrEDM, AXIS, C Hash, CHAMP, uHash, Cuishen,
+Dragon Hash Family, Duet, Eijen, FEILIAN, Garnet, Iphe, JuziHash, Laurus,
+Litchi, LLH, MasterCube, Megascon, MoFang, Mozi, Neulaser, Pavelor, QILIN,
+QuantaSylva, TaiChi, CHIME, Vedak, XRH-1, XRH-2, ZC-DM, ZC-DMC, ZC-EDMC,
+Thunder Hash Family, WChain and Wish.
 
-**Isogenies.** Signatures: SQIsign2D-push1/2, SQIsign2D2, SQIsignTriangle.
-KEMs: QIMEN-PIKE.
+One dependency is worth naming. The 512-bit public-key levels depend on this
+hash track: FlexTree's 384- and 512-bit sets extend SM3 in counter mode, and
+SM3's 256-bit internal state caps security at 256 bits, so candidates relying
+on the ICCS placeholder XOF inherit the same ceiling until a wider-state hash is
+standardised.
 
-**MPC-in-the-head.** Signatures: Qing Luan, ReSolveD-ɑ, Sigurd, SYDO, Tins.
+The first round also drew fire quickly. Within three days of the list, ngcc.dev
+recorded 104 findings against 65 of the 119 candidates. Five designs were broken
+outright on day two: Tins (a single signature leaks the signing witness),
+Facto-DSA-128 (the public key yields an equivalent trapdoor in seconds), MoFang
+and Neulaser (full-round hash collisions), and FlexTree (the specified verifier
+forgeries at 2^40.4). Two IACR ePrint papers followed — 2026/2232, eight
+design-level flaws found with AI assistance, and 2026/2266, 191 findings in
+seven days of which 78 were critical. These are preprint claims, not ICCS
+conclusions, but they mean the first round will lose most of its candidates, as
+NIST's 69-to-26 and China's own 2018–19 CACR 38-to-14 did.
 
-**Multivariate.** Signatures: DOVE, Origami, TSUOV, VDOO.
+## The rest of the world
 
-**Symmetric / hash-based.** Signatures: CEDRUS+C, CEDRUSɑ, Chinith, FlexTree,
-Galas, GreatWall, Lynxer, Phoenix.
+The sections above cover the two programmes that design algorithms. This one
+covers the rest: the national agencies that adopt algorithms, the countries
+running sovereign tracks, and the international standards bodies. The pattern
+is that almost everyone outside China and Russia converges on the NIST
+algorithms, while a handful of states keep their own.
 
-**Other.** Facto-DSA (cubic factorisation), TRINE (trilinear form equivalence).
+### Europe
 
-### 3.2 Hash candidates (35)
-
-AFS-TrEDM, AXIS, C Hash, CHAMP, uHash, Cuishen, Dragon Hash Family, Duet,
-Eijen, FEILIAN, Garnet, Iphe, JuziHash, Laurus, Litchi, LLH, MasterCube,
-Megascon, MoFang, Mozi, Neulaser, Pavelor, QILIN, QuantaSylva, TaiChi, CHIME,
-Vedak, XRH-1, XRH-2, ZC-DM, ZC-DMC, ZC-EDMC, Thunder Hash Family, WChain, Wish.
-
-The 512-bit public-key levels depend on this hash track: FlexTree's 384- and
-512-bit sets extend SM3 in counter mode, and SM3's 256-bit internal state caps
-security at 256 bits, so candidates relying on the ICCS placeholder XOF inherit
-the same ceiling until a wider-state hash is standardised.
-
-### 3.3 Round-one cryptanalysis
-
-Within three days of the list, ngcc.dev recorded 104 findings against 65 of the
-119 candidates. Five designs were broken outright on day two: Tins (a single
-signature leaks the signing witness), Facto-DSA-128 (public key yields an
-equivalent trapdoor in seconds), MoFang and Neulaser (full-round hash
-collisions), and FlexTree (specified verifier forges at 2^40.4). Two IACR
-ePrint papers followed: 2026/2232 (eight design-level flaws, AI-assisted) and
-2026/2266 (191 findings in seven days, 78 critical). These are preprint claims,
-not ICCS conclusions, but they mean the first round will lose most of its
-candidates — as NIST's 69→26 and China's own 2018–19 CACR 38→14 did.
-
-## 4. The world beyond the United States and China
-
-The two sections above cover the two programmes that design algorithms. This
-section covers the rest of the world: the national agencies that *adopt*
-algorithms, the countries running sovereign tracks, and the international
-standards bodies. The pattern is that almost everyone outside China and Russia
-converges on the NIST algorithms, while a handful of states keep their own.
-
-### 4.1 Europe
-
-Europe has no single PQC algorithm standard. Each national agency recommends
-the NIST algorithms, and the EU coordinates timelines rather than algorithms.
+Europe has no single PQC algorithm standard. Each national agency recommends the
+NIST algorithms, and the EU coordinates timelines rather than algorithms.
 
 **France — ANSSI.** The Agence nationale de la sécurité des systèmes
 d'information recommends ML-KEM-768 or ML-KEM-1024, with FrodoKEM as the
-conservative lattice option, and CRYSTALS-Dilithium (ML-DSA) for signatures.
-Its cryptography guide (version 3.00, 20 March 2026) says to aim for
-post-quantum security where a mechanism will be used after 1 January 2030, or
-where data recorded today could be attacked later. ANSSI's three-phase approach
-(2022, updated December 2023) uses hybrid classical-plus-post-quantum in the
-first two phases and permits standalone post-quantum from around 2030. France
-issued its first certifications of products with lattice-based post-quantum
-cryptography in 2026, and from 2027 will block PQC-free products from
-certification. The state digital security roadmap 2026-2027 gives ministries
-dated milestones: inventory long-lived sensitive data by end-2026, identify
-affected components by end-2027, deploy post-quantum cryptography on all
-Diffusion Restreinte systems before end-2030, and from 2030 deploy only
-encryption products that include it. These bind state ministries and vendors
-seeking ANSSI visas, not private companies generally.
+conservative lattice option, and ML-DSA for signatures. Its cryptography guide
+(version 3.00, 20 March 2026) says to aim for post-quantum security where a
+mechanism will be used after 1 January 2030, or where data recorded today could
+be attacked later. ANSSI's three-phase approach (2022, updated December 2023)
+uses hybrid classical-plus-post-quantum in the first two phases and permits
+standalone post-quantum from around 2030. France issued its first certifications
+of products with lattice-based post-quantum cryptography in 2026, and from 2027
+will block PQC-free products from certification. The state digital security
+roadmap 2026-2027 gives ministries dated milestones: inventory long-lived
+sensitive data by end-2026, identify affected components by end-2027, deploy
+post-quantum cryptography on all Diffusion Restreinte systems before end-2030,
+and from 2030 deploy only encryption products that include it. These bind state
+ministries and vendors seeking ANSSI visas, not private companies generally.
 
 **Germany — BSI.** The Bundesamt für Sicherheit in der Informationstechnik
 recommends ML-KEM-768 and ML-DSA-65 for general use, with hybrid schemes
 preferred during the transition. Its technical guideline TR-02102 (updated
 23 January 2026) sets end dates for classical cryptography: RSA and elliptic
-curves should not be used alone after end-2031, and after end-2030 for the
-most sensitive uses; classical signatures should end sole use by end-2035. In
+curves should not be used alone after end-2031, and after end-2030 for the most
+sensitive uses; classical signatures should end sole use by end-2035. In
 September 2026 BSI, the Federal Ministry of the Interior (BMI) and the Federal
 Ministry for Digital Affairs (BMDS) jointly published the national
-implementation of the EU PQC roadmap, with milestones of cryptographic
-inventory by end-2026, high-risk systems quantum-safe by 2030, and
-near-complete migration by 2035. The guideline names CBOM and CycloneDX by
-name. Behind it sits a real statutory hook: Section 30(2) of the BSI-Gesetz
-(BSIG), Germany's NIS2 transposition law, requires roughly 29,500 regulated
-entities to keep cryptography at the state of the art. On 3 December 2026 BSI
-urged organisations to speed up, citing recent AI advances.
+implementation of the EU PQC roadmap, with milestones of cryptographic inventory
+by end-2026, high-risk systems quantum-safe by 2030, and near-complete migration
+by 2035. The guideline names CBOM and CycloneDX by name. Behind it sits a real
+statutory hook: Section 30(2) of the BSI-Gesetz (BSIG), Germany's NIS2
+transposition law, requires roughly 29,500 regulated entities to keep
+cryptography at the state of the art. On 3 December 2026 BSI urged organisations
+to speed up, citing recent AI advances.
 
 **United Kingdom — NCSC.** The National Cyber Security Centre sets three
 milestones: discovery and a plan by 2028, highest-priority migration by 2031,
-and full migration by 2035. It recommends ML-KEM-768 and ML-DSA-65 for most
-use cases, with all parameter sets acceptable up to 2035. Its October 2026 TLS
-guidance covers both hybrid and pure post-quantum options and says only TLS
-1.3 supports PQC. These are guidance, not law. The financial regulators — the
-FCA, PRA and Bank of England — told firms in November 2026 not to wait for the
+and full migration by 2035. It recommends ML-KEM-768 and ML-DSA-65 for most use
+cases, with all parameter sets acceptable up to 2035. Its October 2026 TLS
+guidance covers both hybrid and pure post-quantum options and says only TLS 1.3
+supports PQC. These are guidance, not law. The financial regulators — the FCA,
+PRA and Bank of England — told firms in November 2026 not to wait for the
 milestones, and the Financial Policy Committee called an orderly move to
 quantum-resistant cryptography the immediate financial stability priority.
 
-**The EU level.** The European Union coordinated roadmap (endorsed by the
-European Commission and the EU Cybersecurity Strategy) sets a 2030 target for
+**The EU level.** The European Union coordinated roadmap sets a 2030 target for
 high-risk systems and a 2035 target for full migration, and its member states
 published a joint statement on post-quantum cryptography. ETSI's ESI committee
-is adapting electronic signature and trust infrastructure standards for PQC,
-and ETSI TS 104 146 specifies authenticated quantum-safe hybrid key
-establishment, listing ML-DSA and SLH-DSA as the approved post-quantum digital
-signature schemes. The EU is converging on the NIST algorithms, not designing
-its own.
+is adapting electronic signature and trust infrastructure standards for PQC, and
+ETSI TS 104 146 specifies authenticated quantum-safe hybrid key establishment,
+listing ML-DSA and SLH-DSA as the approved post-quantum digital signature
+schemes. The EU is converging on the NIST algorithms, not designing its own.
 
-### 4.2 Japan — CRYPTREC
+### Japan — CRYPTREC
 
 Japan's CRYPTREC (Cryptography Research and Evaluation Committees) evaluates
 cryptography for government procurement and has chosen to adopt the NIST
-algorithms rather than design its own. On 30 March 2026 it added a second
-table to its Ciphers List for post-quantum cryptography, containing ML-KEM-768
-and ML-KEM-1024 for key exchange, plus AES-192, AES-256, SHA-384, SHA-512,
-SHA3-384 and SHA3-512 for symmetric ciphers and hashes. No digital signatures
-are listed yet; ML-DSA and SLH-DSA are to be added once their security and
-performance evaluations finish, expected in fiscal 2026. PQShield delivered
-the external ML-KEM evaluation for CRYPTREC in April 2026. The government aims
-to migrate government bodies to post-quantum cryptography by 2035 as a general
-rule, with a roadmap due in fiscal 2026. The Financial Services Agency advises
-banks to have PQC ready for high-priority systems by the mid-2030s. Japan is
-the clearest case of a major power betting entirely on NIST's algorithms.
+algorithms rather than design its own. On 30 March 2026 it added a second table
+to its Ciphers List for post-quantum cryptography, containing ML-KEM-768 and
+ML-KEM-1024 for key exchange, plus AES-192, AES-256, SHA-384, SHA-512, SHA3-384
+and SHA3-512 for symmetric ciphers and hashes. No digital signatures are listed
+yet; ML-DSA and SLH-DSA are to be added once their security and performance
+evaluations finish, expected in fiscal 2026. PQShield delivered the external
+ML-KEM evaluation for CRYPTREC in April 2026. The government aims to migrate
+government bodies to post-quantum cryptography by 2035 as a general rule, with a
+roadmap due in fiscal 2026. The Financial Services Agency advises banks to have
+PQC ready for high-priority systems by the mid-2030s. Japan is the clearest case
+of a major power betting entirely on NIST's algorithms.
 
-### 4.3 Russia — TC 26 and the GOST track
+### Russia — TC 26 and the GOST track
 
 Russia runs a sovereign cryptographic standards track structurally similar to
 China's: the GOST series, maintained by TC 26 (Technical Committee 26,
-"Cryptographic Information Protection") under Rosstandart, with the FSB as
-lead regulator. TC 26 has operated Working Group 2.5, "Post-Quantum
-Cryptographic Mechanisms," since 2019, developing candidate algorithms to
-extend the GOST standard series. But no GOST post-quantum standard has been
-formally adopted, no target date is published, and no mandate, deadline, or
-CBOM requirement exists. Candidate algorithm names circulate in Russian-language
-technical press, but none has cleared formal standardisation. Once a GOST
-post-quantum standard is adopted it would likely apply the way existing GOST
-standards do — mandatory for Russian government systems and regulated sectors,
-notably banking, where the Central Bank's cryptographic rules already require
-GOST-compliant algorithms. Russia is the other major power, besides China,
-running a sovereign track that will not interoperate with NIST.
+"Cryptographic Information Protection") under Rosstandart, with the FSB as lead
+regulator. TC 26 has operated Working Group 2.5, "Post-Quantum Cryptographic
+Mechanisms," since 2019, developing candidate algorithms to extend the GOST
+standard series. But no GOST post-quantum standard has been formally adopted, no
+target date is published, and no mandate, deadline, or CBOM requirement exists.
+Candidate algorithm names circulate in Russian-language technical press, but
+none has cleared formal standardisation. Once a GOST post-quantum standard is
+adopted it would likely apply the way existing GOST standards do — mandatory for
+Russian government systems and regulated sectors, notably banking, where the
+Central Bank's cryptographic rules already require GOST-compliant algorithms.
+Russia is the other major power, besides China, running a sovereign track that
+will not interoperate with NIST.
 
-### 4.4 India
+### India
 
 India has no single national PQC mandate but a layered structure: a technical
 specification from CERT-In, a national roadmap from the Department of Science
@@ -389,12 +380,11 @@ exchanges, clearing corporations and depositories in GIFT IFSC to run a yearly
 cryptographic risk assessment and keep a PQC adoption roadmap naming FIPS 203,
 204 and 205. DST's National Quantum Mission roadmap sets milestones of 2029 for
 critical information infrastructure and 2033 for regular enterprises, designed
-to be made binding by sectoral regulators. India's TEC 910018:2025 names
-FIPS-203 (ML-KEM) and FIPS-204 (ML-DSA) as recommended algorithms. India is
-converging on NIST, but through financial regulators rather than a national
-algorithm mandate.
+to be made binding by sectoral regulators. India's TEC 910018:2025 names FIPS-203
+(ML-KEM) and FIPS-204 (ML-DSA) as recommended algorithms. India is converging on
+NIST, but through financial regulators rather than a national algorithm mandate.
 
-### 4.5 Canada, Australia, Singapore
+### Canada, Australia, Singapore
 
 **Canada.** A Treasury Board Security Policy Implementation Notice, in force
 since 9 October 2025, binds every Government of Canada information system that
@@ -415,32 +405,30 @@ reaffirming December 2030 as the industry target. Australia converges on NIST.
 owners — a migration plan by 31 March 2027, quantum-safe procurement from
 January 2028, and completed migration by 31 December 2031 — and points to
 ML-KEM, ML-DSA and SLH-DSA as replacements, with LMS and XMSS reserved for
-firmware signing. The Monetary Authority of Singapore proposed, in a
-November 2026 consultation, a plan by 31 December 2027, critical systems
-migrated by 2030 and the rest by 2034 for financial institutions. Neither is
-yet a legal obligation. Singapore converges on NIST.
+firmware signing. The Monetary Authority of Singapore proposed, in a November
+2026 consultation, a plan by 31 December 2027, critical systems migrated by 2030
+and the rest by 2034 for financial institutions. Neither is yet a legal
+obligation. Singapore converges on NIST.
 
-### 4.6 The international standards bodies
+### The international standards bodies
 
 Three bodies carry PQC into international standards, and all three carry the
-NIST algorithms:
+NIST algorithms. ISO/IEC JTC 1/SC 27 published Amendment 2 to ISO/IEC 18033-2
+(asymmetric encryption) in June 2026, adding post-quantum KEMs including
+FrodoKEM and Classic McEliece — the international standard that recognises the
+NIST-adjacent code-based and conservative-lattice options. ETSI is adapting
+electronic signature and trust infrastructure standards (EN 319 411-1 and
+related) for PQC, and specifies hybrid key establishment in TS 104 146, listing
+ML-DSA and SLH-DSA as approved. The IETF carries PQC into the protocols:
+RFC 10024 (hybrid groups), RFC 9954 (framework), draft-ietf-tls-mlkem (ML-KEM in
+TLS), and RFC 10073 (composite certificates); the NCSC's TLS guidance follows
+RFC 10024.
 
-- **ISO/IEC JTC 1/SC 27** published Amendment 2 to ISO/IEC 18033-2 (asymmetric
-  encryption) in June 2026, adding post-quantum KEMs including FrodoKEM and
-  Classic McEliece. This is the international standard that recognises the
-  NIST-adjacent code-based and conservative-lattice options.
-- **ETSI** is adapting electronic signature and trust infrastructure standards
-  (EN 319 411-1 and related) for PQC, and specifies hybrid key establishment
-  in TS 104 146, listing ML-DSA and SLH-DSA as approved.
-- **IETF** carries PQC into the protocols: RFC 10024 (hybrid groups), RFC 9954
-  (framework), draft-ietf-tls-mlkem (ML-KEM in TLS), and RFC 10073 (composite
-  certificates). The NCSC's TLS guidance follows RFC 10024.
-
-The international standards track is therefore a extension of the NIST track,
+The international standards track is therefore an extension of the NIST track,
 not an alternative to it. The only international standards that diverge are
 China's GB/T and Russia's GOST, which are national by design.
 
-### 4.7 The global algorithm map
+### The global algorithm map
 
 | Region / body | Track | Algorithms adopted or candidate |
 |---|---|---|
@@ -458,7 +446,7 @@ China's GB/T and Russia's GOST, which are national by design.
 | China (ICCS/NGCC) | Sovereign | 119 first-round candidates; excludes NIST algorithms |
 | Russia (TC 26/GOST) | Sovereign | Working group since 2019; no standard adopted yet |
 
-## 5. Cross-programme comparison
+## How the programmes compare
 
 | Programme | Region | Stage | Signatures | KEMs |
 |---|---|---|---|---|
@@ -471,7 +459,7 @@ China's GB/T and Russia's GOST, which are national by design.
 | CRYPTREC | Japan | Evaluation, list updated Mar 2026 | ML-DSA, SLH-DSA pending | ML-KEM-768/1024 listed |
 | TC 26 / GOST | Russia | Working group since 2019 | none adopted | none adopted |
 
-## 6. What was broken, and why it matters
+## What has been broken, and why it matters
 
 | Scheme | Family | Outcome |
 |---|---|---|
@@ -481,34 +469,33 @@ China's GB/T and Russia's GOST, which are national by design.
 | Classic McEliece | Codes | 2026 key-recovery attacks found; cost higher than information-set decoding for original parameters, mitigable by larger keys; still ISO-standardised |
 | NGCC round 1 | mixed | Tins, Facto-DSA, MoFang, Neulaser, FlexTree broken in three days of public review |
 
-The lesson repeats across programmes: a candidate that survives one round is
-not a standard, and the arrival of AI-assisted cryptanalysis has compressed the
-time from publication to break from months to days. No production system is
-affected — none of these is deployed — but the attrition rate is the real
-signal for anyone planning a migration.
+The lesson repeats across programmes: a candidate that survives one round is not
+a standard, and the arrival of AI-assisted cryptanalysis has compressed the time
+from publication to break from months to days. No production system is affected
+— none of these is deployed — but the attrition rate is the real signal for
+anyone planning a migration.
 
-## 7. Migration guidance
+## What to do about it
 
 NIST IR 8547 (final, October 2026) and OMB M-26-15 set the schedule for US
 federal systems: quantum-vulnerable public-key cryptography is deprecated after
 2030 and disallowed after 2035, with the most sensitive systems on PQC key
 establishment by 31 December 2030 and PQC signatures by 31 December 2031.
 ML-KEM-768 is the recommended default; HQC is the only further KEM planned;
-hybrid constructions get specific room in FIPS 140 validation.
-
-Outside the US government the 2035 date binds nothing directly, but it is the
-date a FIPS 140 module stops accepting P-256 and RSA-3072, so anything selling
-into regulated markets inherits it.
+hybrid constructions get specific room in FIPS 140 validation. Outside the US
+government the 2035 date binds nothing directly, but it is the date a FIPS 140
+module stops accepting P-256 and RSA-3072, so anything selling into regulated
+markets inherits it.
 
 The convergent track has its own timelines. Germany's NIS2-regulated entities
-face a cryptographic inventory by end-2026 and high-risk systems quantum-safe
-by 2030. Canada's government-wide mandate runs to 2031 for high-priority
-systems. The UK aims for 2031 on highest-priority migration. France's ministries
-must deploy on restricted systems before end-2030. Japan targets 2035 for
-government. India's critical infrastructure target is 2029. These dates cluster
-around 2030, which is why crypto-agility — the ability to add or replace
-algorithms without re-engineering applications — is the preparation that matters
-most: a system that can swap algorithms meets every timeline at once.
+face a cryptographic inventory by end-2026 and high-risk systems quantum-safe by
+2030. Canada's government-wide mandate runs to 2031 for high-priority systems.
+The UK aims for 2031 on highest-priority migration. France's ministries must
+deploy on restricted systems before end-2030. Japan targets 2035 for government.
+India's critical infrastructure target is 2029. These dates cluster around 2030,
+which is why crypto-agility — the ability to add or replace algorithms without
+re-engineering applications — is the preparation that matters most: a system
+that can swap algorithms meets every timeline at once.
 
 For a system that must operate in China, the NGCC winners will not be the NIST
 algorithms — the submission rules forbid them — so a Chinese-scoped system will
@@ -516,7 +503,7 @@ need an additional algorithm family alongside ML-KEM and ML-DSA. The same is
 true, at an earlier stage, for Russia's GOST track. No product should implement
 a round-one NGCC candidate for anything beyond testing.
 
-## 8. What I could not verify
+## What I could not verify
 
 - **Falcon (FN-DSA) FIPS 206 timeline.** The draft has not been released as of
   mid-2026; the final is expected late 2026 or early 2027, but no date is
