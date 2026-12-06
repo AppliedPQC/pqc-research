@@ -9,7 +9,9 @@
 > NIST IR 8547 (final, October 2026); the PQShield NIST Signatures Zoo
 > (data last changed 2026-12-02, CC BY-SA 4.0); the ICCS/NGCC first-round
 > notices (niccs.org.cn, 20 September 2026); the KpqC and ISO/IEC 18033-2
-> amendment records; and the Wikipedia NIST-PQC standardization article.
+> amendment records; the PQC Security country tracker (pqc-security.org,
+> last reviewed 4 December 2026) for the national positions; and the Wikipedia
+> NIST-PQC standardization article.
 >
 > This is a snapshot, not a maintained document. Standards and attacks move
 > quickly; check the date at the top of this file.
@@ -39,6 +41,34 @@ Symmetric cryptography is *not* part of the upgrade. AES, SHA-2 and SHA-3 are
 quantum-resistant by parameter choice — Grover's algorithm costs a square root,
 so AES-256 and SHA-512 keep 128 and 256 bits of quantum security. The upgrade
 is a public-key problem only.
+
+## 0.1 The shape of the global picture
+
+The world is not running one PQC programme. It is running two, and the divide
+is the whole story:
+
+- **The convergent track.** The United States (NIST), the European Union and
+  its national agencies (ANSSI, BSI, NCSC), Japan (CRYPTREC), Canada,
+  Australia, Singapore, and South Korea's KpqC competition all land on the
+  same handful of algorithms — ML-KEM, ML-DSA, SLH-DSA, and the code-based
+  HQC and Classic McEliece as backups. South Korea ran its own competition but
+  selected NTRU+ and SMAUG-T, which are lattice schemes in the NIST family,
+  and submitted them as Korean Industrial Standards. Japan evaluates and
+  approves the NIST algorithms rather than designing its own. This is
+  convergence by interoperability: a system that speaks ML-KEM speaks it
+  everywhere.
+
+- **The sovereign track.** China (ICCS/NGCC) and Russia (TC 26, extending the
+  GOST series) run programmes that *exclude* algorithms already standardised
+  elsewhere. China's submission rules forbid NIST-standardised algorithms;
+  Russia's GOST track is structurally independent of NIST. Their winners will
+  not interoperate with the convergent track, and a system scoped to either
+  market needs an additional algorithm family.
+
+The practical consequence for anyone building across borders: crypto-agility is
+not optional. A product that must work in China and in Europe needs two
+algorithm families from day one, because the two tracks will not converge on
+one set of winners.
 
 ## 1. The standardised algorithms
 
@@ -243,7 +273,192 @@ ePrint papers followed: 2026/2232 (eight design-level flaws, AI-assisted) and
 not ICCS conclusions, but they mean the first round will lose most of its
 candidates — as NIST's 69→26 and China's own 2018–19 CACR 38→14 did.
 
-## 4. Cross-programme comparison
+## 4. The world beyond the United States and China
+
+The two sections above cover the two programmes that design algorithms. This
+section covers the rest of the world: the national agencies that *adopt*
+algorithms, the countries running sovereign tracks, and the international
+standards bodies. The pattern is that almost everyone outside China and Russia
+converges on the NIST algorithms, while a handful of states keep their own.
+
+### 4.1 Europe
+
+Europe has no single PQC algorithm standard. Each national agency recommends
+the NIST algorithms, and the EU coordinates timelines rather than algorithms.
+
+**France — ANSSI.** The Agence nationale de la sécurité des systèmes
+d'information recommends ML-KEM-768 or ML-KEM-1024, with FrodoKEM as the
+conservative lattice option, and CRYSTALS-Dilithium (ML-DSA) for signatures.
+Its cryptography guide (version 3.00, 20 March 2026) says to aim for
+post-quantum security where a mechanism will be used after 1 January 2030, or
+where data recorded today could be attacked later. ANSSI's three-phase approach
+(2022, updated December 2023) uses hybrid classical-plus-post-quantum in the
+first two phases and permits standalone post-quantum from around 2030. France
+issued its first certifications of products with lattice-based post-quantum
+cryptography in 2026, and from 2027 will block PQC-free products from
+certification. The state digital security roadmap 2026-2027 gives ministries
+dated milestones: inventory long-lived sensitive data by end-2026, identify
+affected components by end-2027, deploy post-quantum cryptography on all
+Diffusion Restreinte systems before end-2030, and from 2030 deploy only
+encryption products that include it. These bind state ministries and vendors
+seeking ANSSI visas, not private companies generally.
+
+**Germany — BSI.** The Bundesamt für Sicherheit in der Informationstechnik
+recommends ML-KEM-768 and ML-DSA-65 for general use, with hybrid schemes
+preferred during the transition. Its technical guideline TR-02102 (updated
+23 January 2026) sets end dates for classical cryptography: RSA and elliptic
+curves should not be used alone after end-2031, and after end-2030 for the
+most sensitive uses; classical signatures should end sole use by end-2035. In
+September 2026 BSI, the Federal Ministry of the Interior (BMI) and the Federal
+Ministry for Digital Affairs (BMDS) jointly published the national
+implementation of the EU PQC roadmap, with milestones of cryptographic
+inventory by end-2026, high-risk systems quantum-safe by 2030, and
+near-complete migration by 2035. The guideline names CBOM and CycloneDX by
+name. Behind it sits a real statutory hook: Section 30(2) of the BSI-Gesetz
+(BSIG), Germany's NIS2 transposition law, requires roughly 29,500 regulated
+entities to keep cryptography at the state of the art. On 3 December 2026 BSI
+urged organisations to speed up, citing recent AI advances.
+
+**United Kingdom — NCSC.** The National Cyber Security Centre sets three
+milestones: discovery and a plan by 2028, highest-priority migration by 2031,
+and full migration by 2035. It recommends ML-KEM-768 and ML-DSA-65 for most
+use cases, with all parameter sets acceptable up to 2035. Its October 2026 TLS
+guidance covers both hybrid and pure post-quantum options and says only TLS
+1.3 supports PQC. These are guidance, not law. The financial regulators — the
+FCA, PRA and Bank of England — told firms in November 2026 not to wait for the
+milestones, and the Financial Policy Committee called an orderly move to
+quantum-resistant cryptography the immediate financial stability priority.
+
+**The EU level.** The European Union coordinated roadmap (endorsed by the
+European Commission and the EU Cybersecurity Strategy) sets a 2030 target for
+high-risk systems and a 2035 target for full migration, and its member states
+published a joint statement on post-quantum cryptography. ETSI's ESI committee
+is adapting electronic signature and trust infrastructure standards for PQC,
+and ETSI TS 104 146 specifies authenticated quantum-safe hybrid key
+establishment, listing ML-DSA and SLH-DSA as the approved post-quantum digital
+signature schemes. The EU is converging on the NIST algorithms, not designing
+its own.
+
+### 4.2 Japan — CRYPTREC
+
+Japan's CRYPTREC (Cryptography Research and Evaluation Committees) evaluates
+cryptography for government procurement and has chosen to adopt the NIST
+algorithms rather than design its own. On 30 March 2026 it added a second
+table to its Ciphers List for post-quantum cryptography, containing ML-KEM-768
+and ML-KEM-1024 for key exchange, plus AES-192, AES-256, SHA-384, SHA-512,
+SHA3-384 and SHA3-512 for symmetric ciphers and hashes. No digital signatures
+are listed yet; ML-DSA and SLH-DSA are to be added once their security and
+performance evaluations finish, expected in fiscal 2026. PQShield delivered
+the external ML-KEM evaluation for CRYPTREC in April 2026. The government aims
+to migrate government bodies to post-quantum cryptography by 2035 as a general
+rule, with a roadmap due in fiscal 2026. The Financial Services Agency advises
+banks to have PQC ready for high-priority systems by the mid-2030s. Japan is
+the clearest case of a major power betting entirely on NIST's algorithms.
+
+### 4.3 Russia — TC 26 and the GOST track
+
+Russia runs a sovereign cryptographic standards track structurally similar to
+China's: the GOST series, maintained by TC 26 (Technical Committee 26,
+"Cryptographic Information Protection") under Rosstandart, with the FSB as
+lead regulator. TC 26 has operated Working Group 2.5, "Post-Quantum
+Cryptographic Mechanisms," since 2019, developing candidate algorithms to
+extend the GOST standard series. But no GOST post-quantum standard has been
+formally adopted, no target date is published, and no mandate, deadline, or
+CBOM requirement exists. Candidate algorithm names circulate in Russian-language
+technical press, but none has cleared formal standardisation. Once a GOST
+post-quantum standard is adopted it would likely apply the way existing GOST
+standards do — mandatory for Russian government systems and regulated sectors,
+notably banking, where the Central Bank's cryptographic rules already require
+GOST-compliant algorithms. Russia is the other major power, besides China,
+running a sovereign track that will not interoperate with NIST.
+
+### 4.4 India
+
+India has no single national PQC mandate but a layered structure: a technical
+specification from CERT-In, a national roadmap from the Department of Science
+and Technology (DST), and binding quantum-risk requirements arriving through
+individual financial regulators. CERT-In's Technical Guidelines v2.0 (9 July
+2025) is the most detailed CBOM specification anywhere — it types cryptographic
+assets across algorithms, keys, protocols and certificates, and names CycloneDX
+and SPDX as the recognised formats — but it cites no statutory basis and is not
+binding. The binding parts are the regulators: IRDAI's 2026 Information and
+Cyber Security Guidelines add an audited control requiring insurers to maintain
+a cryptographic asset inventory for post-quantum preparedness; SEBI's CSCRF
+requires the same of securities-market entities; and IFSCA requires the
+exchanges, clearing corporations and depositories in GIFT IFSC to run a yearly
+cryptographic risk assessment and keep a PQC adoption roadmap naming FIPS 203,
+204 and 205. DST's National Quantum Mission roadmap sets milestones of 2029 for
+critical information infrastructure and 2033 for regular enterprises, designed
+to be made binding by sectoral regulators. India's TEC 910018:2025 names
+FIPS-203 (ML-KEM) and FIPS-204 (ML-DSA) as recommended algorithms. India is
+converging on NIST, but through financial regulators rather than a national
+algorithm mandate.
+
+### 4.5 Canada, Australia, Singapore
+
+**Canada.** A Treasury Board Security Policy Implementation Notice, in force
+since 9 October 2025, binds every Government of Canada information system that
+employs cryptography: high-priority systems migrated by end-2031, the rest by
+end-2035, with cryptographic system records due by April 2028. The Cyber Centre
+guidance (ITSP.40.111, version 5, May 2026) lists ML-KEM, ML-DSA and SLH-DSA.
+Canada is converging on NIST and has the strongest government-wide mandate
+outside the United States.
+
+**Australia.** The Australian Signals Directorate recommends a transition plan
+by end-2026, migration of critical systems by end-2028, and retirement of RSA,
+DH, ECDH and ECDSA by end-2030. These are guidance, not law. The prudential
+regulator APRA and the Reserve Bank are increasing their focus, with the RBA
+reaffirming December 2030 as the industry target. Australia converges on NIST.
+
+**Singapore.** The Cyber Security Agency's Quantum-Safe Migration Handbook v1.0
+(16 July 2026) sets dated milestones for critical information infrastructure
+owners — a migration plan by 31 March 2027, quantum-safe procurement from
+January 2028, and completed migration by 31 December 2031 — and points to
+ML-KEM, ML-DSA and SLH-DSA as replacements, with LMS and XMSS reserved for
+firmware signing. The Monetary Authority of Singapore proposed, in a
+November 2026 consultation, a plan by 31 December 2027, critical systems
+migrated by 2030 and the rest by 2034 for financial institutions. Neither is
+yet a legal obligation. Singapore converges on NIST.
+
+### 4.6 The international standards bodies
+
+Three bodies carry PQC into international standards, and all three carry the
+NIST algorithms:
+
+- **ISO/IEC JTC 1/SC 27** published Amendment 2 to ISO/IEC 18033-2 (asymmetric
+  encryption) in June 2026, adding post-quantum KEMs including FrodoKEM and
+  Classic McEliece. This is the international standard that recognises the
+  NIST-adjacent code-based and conservative-lattice options.
+- **ETSI** is adapting electronic signature and trust infrastructure standards
+  (EN 319 411-1 and related) for PQC, and specifies hybrid key establishment
+  in TS 104 146, listing ML-DSA and SLH-DSA as approved.
+- **IETF** carries PQC into the protocols: RFC 10024 (hybrid groups), RFC 9954
+  (framework), draft-ietf-tls-mlkem (ML-KEM in TLS), and RFC 10073 (composite
+  certificates). The NCSC's TLS guidance follows RFC 10024.
+
+The international standards track is therefore a extension of the NIST track,
+not an alternative to it. The only international standards that diverge are
+China's GB/T and Russia's GOST, which are national by design.
+
+### 4.7 The global algorithm map
+
+| Region / body | Track | Algorithms adopted or candidate |
+|---|---|---|
+| United States (NIST) | Convergent | ML-KEM, ML-DSA, SLH-DSA; FN-DSA, HQC pending |
+| European Union / ETSI | Convergent | ML-KEM, ML-DSA, SLH-DSA; FrodoKEM, Classic McEliece via ISO |
+| France (ANSSI) | Convergent | ML-KEM-768/1024, FrodoKEM (conservative), ML-DSA |
+| Germany (BSI) | Convergent | ML-KEM-768, ML-DSA-65; hybrid preferred |
+| United Kingdom (NCSC) | Convergent | ML-KEM-768, ML-DSA-65 |
+| Japan (CRYPTREC) | Convergent | ML-KEM-768/1024 listed; ML-DSA, SLH-DSA pending |
+| Canada (TBS/CCCS) | Convergent | ML-KEM, ML-DSA, SLH-DSA |
+| Australia (ASD) | Convergent | NIST algorithms |
+| Singapore (CSA/MAS) | Convergent | ML-KEM, ML-DSA, SLH-DSA; LMS, XMSS for firmware |
+| South Korea (KpqC) | Convergent (own competition) | NTRU+, SMAUG-T (KEMs); AIMer, HAETAE (signatures) |
+| India (CERT-In/DST/regulators) | Convergent | FIPS 203/204/205 named |
+| China (ICCS/NGCC) | Sovereign | 119 first-round candidates; excludes NIST algorithms |
+| Russia (TC 26/GOST) | Sovereign | Working group since 2019; no standard adopted yet |
+
+## 5. Cross-programme comparison
 
 | Programme | Region | Stage | Signatures | KEMs |
 |---|---|---|---|---|
@@ -252,8 +467,11 @@ candidates — as NIST's 69→26 and China's own 2018–19 CACR 38→14 did.
 | ICCS NGCC | China | Round 1, since 20 Sep 2026 | 34 candidates | 41 KEMs + 9 key exchange |
 | KpqC | South Korea | Final selection, Jan 2025 | AIMer, HAETAE | NTRU+, SMAUG-T |
 | ISO/IEC 18033-2 | International | Amendment published, Jun 2026 | — | Classic McEliece, FrodoKEM |
+| ETSI / EU | Europe | Standards adaptation | ML-DSA, SLH-DSA (approved) | ML-KEM; hybrid key establishment |
+| CRYPTREC | Japan | Evaluation, list updated Mar 2026 | ML-DSA, SLH-DSA pending | ML-KEM-768/1024 listed |
+| TC 26 / GOST | Russia | Working group since 2019 | none adopted | none adopted |
 
-## 5. What was broken, and why it matters
+## 6. What was broken, and why it matters
 
 | Scheme | Family | Outcome |
 |---|---|---|
@@ -269,7 +487,7 @@ time from publication to break from months to days. No production system is
 affected — none of these is deployed — but the attrition rate is the real
 signal for anyone planning a migration.
 
-## 6. Migration guidance
+## 7. Migration guidance
 
 NIST IR 8547 (final, October 2026) and OMB M-26-15 set the schedule for US
 federal systems: quantum-vulnerable public-key cryptography is deprecated after
@@ -282,14 +500,23 @@ Outside the US government the 2035 date binds nothing directly, but it is the
 date a FIPS 140 module stops accepting P-256 and RSA-3072, so anything selling
 into regulated markets inherits it.
 
+The convergent track has its own timelines. Germany's NIS2-regulated entities
+face a cryptographic inventory by end-2026 and high-risk systems quantum-safe
+by 2030. Canada's government-wide mandate runs to 2031 for high-priority
+systems. The UK aims for 2031 on highest-priority migration. France's ministries
+must deploy on restricted systems before end-2030. Japan targets 2035 for
+government. India's critical infrastructure target is 2029. These dates cluster
+around 2030, which is why crypto-agility — the ability to add or replace
+algorithms without re-engineering applications — is the preparation that matters
+most: a system that can swap algorithms meets every timeline at once.
+
 For a system that must operate in China, the NGCC winners will not be the NIST
 algorithms — the submission rules forbid them — so a Chinese-scoped system will
-need an additional algorithm family alongside ML-KEM and ML-DSA. Crypto-agility
-(the ability to add or replace algorithms without re-engineering applications)
-is the preparation for that, and no product should implement a round-one NGCC
-candidate for anything beyond testing.
+need an additional algorithm family alongside ML-KEM and ML-DSA. The same is
+true, at an earlier stage, for Russia's GOST track. No product should implement
+a round-one NGCC candidate for anything beyond testing.
 
-## 7. What I could not verify
+## 8. What I could not verify
 
 - **Falcon (FN-DSA) FIPS 206 timeline.** The draft has not been released as of
   mid-2026; the final is expected late 2026 or early 2027, but no date is
@@ -324,3 +551,13 @@ candidate for anything beyond testing.
 - Wikipedia, *NIST Post-Quantum Cryptography Standardization* — <https://en.wikipedia.org/wiki/NIST_Post-Quantum_Cryptography_Standardization>
 - Z. Xiong, M. Wang, *Cryptanalysis of the ICCS NGCC Round-1 Public-Key Candidates*, ePrint 2026/2232 — <https://eprint.iacr.org/2026/2232>
 - M.-J. O. Saarinen, *Chinese NGCC Algorithms: The First Week of AI Cryptanalysis*, ePrint 2026/2266 — <https://eprint.iacr.org/2026/2266>
+- PQC Security country tracker (France, Germany, United Kingdom, Japan, India, South Korea, Russia, Canada, Australia, Singapore; last reviewed 4 December 2026) — <https://pqc-security.org/countries>
+- ANSSI, *Guide PG-083 on choosing cryptographic mechanisms*, version 3.00, 20 March 2026 — <https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-mecanismes-crypto-3.00.pdf>
+- BSI / BMI / BMDS, *Nationale Umsetzung der EU-Roadmap zur Umstellung auf Post-Quanten-Kryptografie*, 11 September 2026 — <https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Krypto/Leitlinie-Umstellung-PQC.pdf>
+- NCSC UK, *Timelines for migration to post-quantum cryptography* — <https://www.ncsc.gov.uk/guidance/pqc-migration-timelines>
+- CRYPTREC, *Ciphers List LS-0001-2022R2*, updated 30 March 2026 — <https://www.cryptrec.go.jp/list/cryptrec-ls-0001-2022r2.pdf>
+- TC 26 (Rosstandart), organisational structure, Working Group 2.5 — <https://tc26.ru/about/structure/>
+- CERT-In, *Technical Guidelines on SBOM, QBOM & CBOM, AIBOM and HBOM* v2.0, 9 July 2025 — <https://www.cert-in.org.in/PDF/TechnicalGuidelines-on-SBOM,QBOM&CBOM,AIBOM_and_HBOM_ver2.0.pdf>
+- TBS Canada, *Migrating the Government of Canada to Post-Quantum Cryptography* (SPIN), 9 October 2025 — <https://www.canada.ca/en/government/system/digital-government/policies-standards/spin/migrating-government-canada-post-quantum-cryptography.html>
+- CSA Singapore, *Quantum-Safe Migration Handbook v1.0*, 16 July 2026 — <https://www.csa.gov.sg/>
+- ETSI TS 104 146, *Authenticated Quantum Safe Hybrid Key Establishment* — <https://www.etsi.org/deliver/etsi_ts/104100_104199/104146/>
