@@ -529,6 +529,23 @@ will therefore need a second algorithm suite alongside ML-KEM and ML-DSA, and th
 same will be true, later, for Russia's GOST track. No product should use a
 first-round NGCC candidate for anything beyond testing.
 
+Open-source libraries already carry both suites side by side:
+- **[Tongsuo](https://github.com/Tongsuo-Project/Tongsuo)** 8.5.0 (September 2026)
+  adds ML-KEM, ML-DSA and SLH-DSA to China's SM algorithms and TLCP, and offers a
+  TLS hybrid of SM2 and ML-KEM-768, curveSM2MLKEM768, next to X25519MLKEM768.
+- **[openHiTLS](https://github.com/openHiTLS/openHiTLS)** 0.3.0 (February 2026)
+  pairs the SM algorithms and TLCP with ML-KEM, ML-DSA, SLH-DSA, XMSS, and the
+  two ISO KEMs, FrodoKEM and Classic McEliece.
+- **[GmSSL](https://github.com/guanzhi/GmSSL)** 3.2.0 (June 2026) adds Kyber and
+  SM3-based LMS, XMSS and SPHINCS+.
+- **[PQMagic](https://github.com/pqcrypto-cn/PQMagic)**, from Shanghai Jiao Tong
+  University and East China Normal University, builds ML-KEM, ML-DSA and SLH-DSA
+  with SM3 in place of SHA-3, and carries test vectors for six NGCC candidates,
+  among them Aigis-Enc+ and Aigis-Sig+.
+
+A product built on one of them can offer both suites from one code base, a
+practical form of the agility the next paragraph recommends.
+
 The preparation that serves every one of these timelines is algorithm agility:
 the ability to add or replace an algorithm without re-engineering the
 application. It also absorbs a reversal like BSI's on Classic McEliece.
@@ -578,6 +595,12 @@ application. It also absorbs a reversal like BSI's on Classic McEliece.
 - ICCS, NGCC overview at IETF 125 — <https://datatracker.ietf.org/meeting/125/materials/slides-125-saag-introduction-to-the-next-generation-commercial-cryptographic-algorithms-program-01>
 - State Cryptography Administration, Announcement No. 55, 30 January 2026 — <http://nca.gov.cn/sca/xwdt/2026-01/30/content_1061322.shtml>
 - TC 26 (Rosstandart), organisational structure and Working Group 2.5 — <https://tc26.ru/about/structure/>
+
+**Libraries pairing the SM and post-quantum suites**
+- Tongsuo 8.5.0 release notes, 30 September 2026 — <https://github.com/Tongsuo-Project/Tongsuo/releases/tag/8.5.0>
+- openHiTLS 0.3.0 release notes, 12 February 2026 — <https://github.com/openHiTLS/openHiTLS/releases/tag/openhitls-0.3.0>
+- GmSSL 3.2.0 release notes, 21 June 2026 — <https://github.com/guanzhi/GmSSL/releases/tag/v3.2.0>
+- PQMagic — <https://github.com/pqcrypto-cn/PQMagic>
 
 **Cryptanalysis**
 - Z. Xiong and M. Wang, *Cryptanalysis of the ICCS NGCC Round-1 Public-Key Candidates*, ePrint 2026/2232 — <https://eprint.iacr.org/2026/2232>
