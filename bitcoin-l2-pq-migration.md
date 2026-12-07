@@ -636,6 +636,126 @@ dispute protocol. And several designs discussed, among them BIP-360, BIP-361,
 SHRINCS, Deferred Binding and the Ethereum account proposals, are drafts whose
 details may change.
 
+## 11. Appendix: post-quantum covenant options and PQSB
+
+This appendix works through two questions raised after section 5. First, what
+would it cost to replace the MuSig2 covenant key with a script that checks N
+individual post-quantum signatures? Second, where does PQSB — Espresso Systems'
+hash-based quantum-safe Bitcoin construction — fit against the surfaces of
+Table 1?
+
+### 11.1 N individual post-quantum signatures in script
+
+The MuSig2 covenant key fails under quantum attack because the discrete
+logarithm of the aggregated public key is recoverable, and a recovered key
+signs any transaction, freeing the deposit from the presigned graph. The
+replacement section 5 names is a script that checks N individual post-quantum
+signatures instead of one aggregated one. This section sizes that option.
+
+**Why the aggregated key is the problem, not the signature.** A MuSig2 key is
+one public key with one private key split into shares. The shares are what
+signers delete; the aggregate is what the script commits to. Under quantum
+attack the aggregate's discrete logarithm falls, and with it the confinement
+the whole emulation rests on. Any replacement must therefore remove the
+*aggregated key* from the script, not merely swap the signature algorithm on
+a single spend.
+
+**What "N individual signatures" means.** Instead of one MuSig2 public key,
+the script holds N post-quantum public keys, one per signer, and requires N
+signatures — one per signer — on the same transaction. There is no aggregate,
+so there is no discrete logarithm to recover; each signer's key stands alone.
+The confinement property is preserved differently: the script only accepts a
+spend that carries all N signatures, so no subset of signers, however
+compromised, can move the deposit alone.
+
+**The cost is size, linear in N.** Bitcoin script has a 4 MB per-transaction
+limit and a 100 KB per-script limit (P2WSH witness script), and each signature
+is verified against its own public key. Taking the standardised schemes:
+
+| Scheme | Signature size | Public key size | N=4 signer set | N=7 signer set |
+| --- | ---: | ---: | ---: | ---: |
+| ML-DSA-65 (FIPS 204) | 3,309 B | 1,952 B | ~21 KB | ~37 KB |
+| SLH-DSA-SHAKE-128s (FIPS 205) | 7,856 B | 32 B | ~32 KB | ~55 KB |
+| SLH-DSA-SHAKE-256f (FIPS 205) | 49,856 B | 64 B | ~200 KB | ~350 KB |
+| Falcon-512 (FN-DSA, pending) | 666 B | 897 B | ~6 KB | ~11 KB |
+
+*Notes.* Sizes from the PQShield NIST Signatures Zoo (2026-12-02). The N-signer
+column sums signature plus public key bytes for each signer; the script itself
+adds overhead per check. ML-DSA-65 and the SLH-DSA sets fit the 100 KB P2WSH
+witness-script limit at N=4 and N=7; the SLH-DSA-256f set does not at N=7.
+Falcon is the most compact but is not yet a standard and its floating-point
+sampling is hard to make constant-time.
+
+**The presignature graph problem remains.** Section 5's emulation presigns a
+*graph* of transactions — the deposit may be spent along many paths, and the
+graph is what confines it. N individual signatures do not by themselves
+presign a graph; each spend is signed fresh. To preserve the graph property,
+the bridge would need either a post-quantum multi-signature that can presign
+many transactions under one key (none exists in usable form), or a covenant
+mechanism that encodes the graph without a signing key. The N-signature script
+solves the *key recovery* problem but not the *graph presignature* problem.
+
+**What this option buys.** It removes the discrete-logarithm exposure from the
+covenant key. A quantum adversary who recovers one signer's key cannot sign
+for the others, so the deposit stays confined to the N-of-N rule. It does not
+remove the need for a graph-presignature mechanism, and it costs script size
+linear in N. For a bridge with a small signer set (N=4) and ML-DSA or Falcon,
+the cost is manageable; for large signer sets or SLH-DSA-256f, it is not.
+
+### 11.2 PQSB against the surfaces of Table 1
+
+PQSB (Practical Quantum Safe Bitcoin, Espresso Systems, December 2026) is a
+hash-based quantum-safe Bitcoin construction. It is an *introspection
+signature*: a one-time signature scheme plus a puzzle predicate that is the
+verifier's only access to the message, verified through ECDSA checks in Script
+without a protocol change. Mapping it onto Table 1:
+
+| Row | Surface | PQSB fit | Why |
+| --- | --- | --- | --- |
+| 1 | Settlement outputs | **No** | PQSB is a spend mechanism, not an output type. It does not define a new Bitcoin output; it locks funds into a P2WSH script that PQSB can spend. The exposure of row 1 is the output type itself. |
+| 2 | Peg-in covenant (MuSig2 N-of-N) | **No** | PQSB is one-time and per-lock. It has no aggregation and no threshold construction. The covenant key is an aggregated multi-signature with share deletion; PQSB cannot replace it. A covenant needs a graph presignature or a covenant opcode, not a per-transaction signature. |
+| 3 | Bridge proof system | **No** | PQSB is a signature scheme; the proof system's exposure is the BN254 pairing relation. Different problem. |
+| 4 | Bridge commitments (Winternitz) | **Redundant** | Already hash-based and already post-quantum. PQSB adds nothing. |
+| 5 | Consensus keys | **Partial** | PQSB could quantum-safe individual validator *spends* if the consensus layer accepted it, but consensus keys are rotated and aggregated, not spent one-time. PQSB's one-time model does not fit validator key rotation. |
+| 6 | Execution accounts | **No** | Accounts follow Ethereum's migration path, not Bitcoin script. |
+| 7 | EVM precompiles | **No** | Precompiles are consensus rules; PQSB is a Bitcoin script construction. |
+
+**Where PQSB does fit.** PQSB is a *transaction-level* quantum-safe spend tool.
+It is useful for:
+
+- **Individual attestations or peg-out transactions** that a bridge operator
+  signs one-off, not as part of a presigned graph. Each is a single spend under
+  a single key, which is exactly PQSB's model.
+- **Bonding and slashing transactions** in a BitVM dispute protocol, where a
+  party posts a bond or claims a slash as a one-time spend.
+- **Transition-period protection** for coins that must move before a protocol-
+  level post-quantum signature exists, which is Espresso's own framing.
+
+**Where PQSB does not fit.** Anything that requires aggregation, threshold
+signing, key rotation, or a graph presignature. PQSB is one-time, per-lock,
+and has no multisig or threshold construction. The paper is explicit: "The key
+pair is used for at most one signing request," and the repository warns each
+lock is single-use.
+
+**The structural point.** PQSB's security comes from hash commitments and a
+search bound, not from a share-deletion or aggregation mechanism. The MuSig2
+covenant's confinement property lives in the *key management* — signers delete
+shares, the aggregate becomes unrecoverable — not in any single signature.
+Bolt-ing a one-time hash signature onto a covenant key does not fix a
+structural problem. PQSB is a bridge for the waiting period before a
+protocol-level fix, not a replacement for the covenant mechanism itself.
+
+### 11.3 The covenant opcode remains the clean answer
+
+Section 5 names the cleanest option: a native covenant opcode such as
+`OP_CHECKTEMPLATEVERIFY` (BIP-119) enforces the transaction graph without a
+signing key, and so without the exposure, wherever the graph can be expressed
+as templates. This removes the covenant key from the equation entirely. The
+N-signature script of section 11.1 and PQSB of section 11.2 are both workarounds
+for the absence of that opcode; neither removes the need for it. A covenant
+opcode is a protocol change, and like BIP-360 and BIP-361 it is on the base
+layer's timeline, not the L2's.
+
 ### References
 
 **Base layers**
@@ -644,6 +764,7 @@ details may change.
 - BIP-361, *Post Quantum Migration and Legacy Signature Sunset* — <https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki>
 - BIP-347, *OP_CAT in Tapscript* — <https://github.com/bitcoin/bips/blob/master/bip-0347.mediawiki>
 - SHRINCS Working Group, *SHRINCS: an efficient hash-based signature scheme for Bitcoin (first draft)*, bitcoin-dev, 2026-08-27 — <https://groups.google.com/g/bitcoindev/c/HbVboXIFiG8>, <https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md>
+- Espresso Systems, *Practical Quantum Safe Bitcoin (PQSB)*, December 2026 — <https://github.com/EspressoSystems/PQSB>
 - NIST, FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) — <https://csrc.nist.gov/pubs/fips/204/final>, <https://csrc.nist.gov/pubs/fips/205/final>
 - Post-Quantum Ethereum — <https://pq.ethereum.org/>
 - `leanEthereum/leanVM` and `leanEthereum/leanSig` — <https://github.com/leanEthereum/leanVM>, <https://github.com/leanEthereum/leanSig>
