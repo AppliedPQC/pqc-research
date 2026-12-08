@@ -668,9 +668,15 @@ The confinement property is preserved differently: the script only accepts a
 spend that carries all N signatures, so no subset of signers, however
 compromised, can move the deposit alone.
 
-**The cost is size, linear in N.** Bitcoin script has a 4 MB per-transaction
-limit and a 100 KB per-script limit (P2WSH witness script), and each signature
-is verified against its own public key. Taking the standardised schemes:
+**The cost is size, linear in N.** Each signature is verified against its own
+public key, so both signatures and keys grow with N. Three limits apply. Every
+stack element, whether a witness item or a push inside the script, is capped at
+520 B by consensus in both P2WSH and Tapscript (`MAX_SCRIPT_ELEMENT_SIZE`). A
+P2WSH witness script is capped at 10,000 B by consensus (`MAX_SCRIPT_SIZE`)
+and at 3,600 B by relay policy; Tapscript has no script-size limit of its own.
+A transaction has no size limit beyond the block's: a block holds 4M weight
+units, and a standard transaction at most 400,000. Taking the standardised
+schemes:
 
 | Scheme | Signature size | Public key size | N=4 signer set | N=7 signer set |
 | --- | ---: | ---: | ---: | ---: |
@@ -681,9 +687,16 @@ is verified against its own public key. Taking the standardised schemes:
 
 *Notes.* Sizes from the PQShield NIST Signatures Zoo (2026-12-02). The N-signer
 column sums signature plus public key bytes for each signer; the script itself
-adds overhead per check. ML-DSA-65 and the SLH-DSA sets fit the 100 KB P2WSH
-witness-script limit at N=4 and N=7; the SLH-DSA-256f set does not at N=7.
-Falcon is the most compact but is not yet a standard and its floating-point
+adds overhead per check. Every signature in the table exceeds the 520 B element
+limit, Falcon-512 included, and so do the ML-DSA-65 and Falcon public keys. None
+of these schemes can be checked in today's Script at any N. The N-signature
+option exists only in a new leaf type that lifts the element limit, which is
+what the Delving Bitcoin thread on PQ signatures on the stack and the
+CHECKSIGMUX draft are deciding. CHECKSIGMUX's leaf version 0xc2 raises the
+limit to 6,000 B. ML-DSA-65, Falcon-512 and SHRINCS (at most 5,777 B) fit
+under it; SLH-DSA-128s (7,856 B) and SLH-DSA-256f do not. Witness bytes cost
+one weight unit each, so the SLH-DSA-256f set at N=7 (~350 KB) would take most
+of a standard transaction's 400,000 WU. Falcon is the most compact but is not yet a standard and its floating-point
 sampling is hard to make constant-time.
 
 **The presignature graph problem remains.** Section 5's emulation presigns a
@@ -699,8 +712,9 @@ solves the *key recovery* problem but not the *graph presignature* problem.
 covenant key. A quantum adversary who recovers one signer's key cannot sign
 for the others, so the deposit stays confined to the N-of-N rule. It does not
 remove the need for a graph-presignature mechanism, and it costs script size
-linear in N. For a bridge with a small signer set (N=4) and ML-DSA or Falcon,
-the cost is manageable; for large signer sets or SLH-DSA-256f, it is not.
+linear in N. It also needs a leaf type that lifts the 520 B element limit.
+Given one, the cost is manageable for a small signer set (N=4) with ML-DSA or
+Falcon; for large signer sets or SLH-DSA-256f, it is not.
 
 ### 11.2 PQSB against the surfaces of Table 1
 
@@ -763,6 +777,9 @@ layer's timeline, not the L2's.
 - BIP-360, *Pay-to-Merkle-Root (P2MR)* — <https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki>
 - BIP-361, *Post Quantum Migration and Legacy Signature Sunset* — <https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki>
 - BIP-347, *OP_CAT in Tapscript* — <https://github.com/bitcoin/bips/blob/master/bip-0347.mediawiki>
+- conduition et al., *Handling PQ signatures on the stack*, Delving Bitcoin, 2026-11-27 — <https://delvingbitcoin.org/t/handling-pq-signatures-on-the-stack/3128>
+- pqc-workgroup, *CHECKSIG Multiplexer (leaf version 0xc2)*, draft BIP — <https://github.com/pqc-workgroup/CHECKSIGMUX>
+- Bitcoin Core, script and policy size limits — <https://github.com/bitcoin/bitcoin/blob/master/src/script/script.h>, <https://github.com/bitcoin/bitcoin/blob/master/src/policy/policy.h>
 - SHRINCS Working Group, *SHRINCS: an efficient hash-based signature scheme for Bitcoin (first draft)*, bitcoin-dev, 2026-08-27 — <https://groups.google.com/g/bitcoindev/c/HbVboXIFiG8>, <https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md>
 - Espresso Systems, *Practical Quantum Safe Bitcoin (PQSB)*, December 2026 — <https://github.com/EspressoSystems/PQSB>
 - NIST, FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) — <https://csrc.nist.gov/pubs/fips/204/final>, <https://csrc.nist.gov/pubs/fips/205/final>
