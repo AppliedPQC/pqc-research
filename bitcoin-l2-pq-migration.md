@@ -690,14 +690,12 @@ column sums signature plus public key bytes for each signer; the script itself
 adds overhead per check. Every signature in the table exceeds the 520 B element
 limit, Falcon-512 included, and so do the ML-DSA-65 and Falcon public keys. None
 of these schemes can be checked in today's Script at any N. The N-signature
-option exists only in a new leaf type that lifts the element limit, which is
-what the Delving Bitcoin thread on PQ signatures on the stack and the
-CHECKSIGMUX draft are deciding. CHECKSIGMUX's leaf version 0xc2 raises the
-limit to 6,000 B. ML-DSA-65, Falcon-512 and SHRINCS (at most 5,777 B) fit
-under it; SLH-DSA-128s (7,856 B) and SLH-DSA-256f do not. Witness bytes cost
-one weight unit each, so the SLH-DSA-256f set at N=7 (~350 KB) would take most
-of a standard transaction's 400,000 WU. Falcon is the most compact but is not yet a standard and its floating-point
-sampling is hard to make constant-time.
+option needs a new leaf type that lifts the element limit. No such leaf type
+has been finalized, and the new limit is still under discussion on Delving
+Bitcoin. Witness bytes cost one weight unit each, so the SLH-DSA-256f set at
+N=7 (~350 KB) would take most of a standard transaction's 400,000 WU. Falcon is
+the most compact but is not yet a standard and its floating-point sampling is
+hard to make constant-time.
 
 **The presignature graph problem remains.** Section 5's emulation presigns a
 *graph* of transactions — the deposit may be spent along many paths, and the
@@ -777,9 +775,7 @@ layer's timeline, not the L2's.
 - BIP-360, *Pay-to-Merkle-Root (P2MR)* — <https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki>
 - BIP-361, *Post Quantum Migration and Legacy Signature Sunset* — <https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki>
 - BIP-347, *OP_CAT in Tapscript* — <https://github.com/bitcoin/bips/blob/master/bip-0347.mediawiki>
-- conduition et al., *Handling PQ signatures on the stack*, Delving Bitcoin, 2026-11-27 — <https://delvingbitcoin.org/t/handling-pq-signatures-on-the-stack/3128>
-- pqc-workgroup, *CHECKSIG Multiplexer (leaf version 0xc2)*, draft BIP — <https://github.com/pqc-workgroup/CHECKSIGMUX>
-- Bitcoin Core, script and policy size limits — <https://github.com/bitcoin/bitcoin/blob/master/src/script/script.h>, <https://github.com/bitcoin/bitcoin/blob/master/src/policy/policy.h>
+- conduition et al., *Handling PQ signatures on the stack*, Delving Bitcoin, 2026-11-27 — <https://delvingbitcoin.org/t/handling-pq-signatures-on-the-stack/3128>- Bitcoin Core, script and policy size limits — <https://github.com/bitcoin/bitcoin/blob/master/src/script/script.h>, <https://github.com/bitcoin/bitcoin/blob/master/src/policy/policy.h>
 - SHRINCS Working Group, *SHRINCS: an efficient hash-based signature scheme for Bitcoin (first draft)*, bitcoin-dev, 2026-08-27 — <https://groups.google.com/g/bitcoindev/c/HbVboXIFiG8>, <https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md>
 - Espresso Systems, *Practical Quantum Safe Bitcoin (PQSB)*, December 2026 — <https://github.com/EspressoSystems/PQSB>
 - NIST, FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) — <https://csrc.nist.gov/pubs/fips/204/final>, <https://csrc.nist.gov/pubs/fips/205/final>
