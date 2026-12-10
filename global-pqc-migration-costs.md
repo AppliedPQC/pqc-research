@@ -400,7 +400,7 @@
 | Track B 完整（PKI，2031） | 测试与验证（机会 4）、合规与审计（机会 5） | 2028–2031 |
 | 完成（2035） | 供应商协调（机会 6） | 2032–2035 |
 
-**关键洞察**：HSM 替换（机会 1）的采购高峰在 **2027–2028**，因为 Track B 的首波（代码/固件签名）需要 HSM 支持，而 HSM 采购周期是 12–24 个月，倒推 2030/2031 截止日，**2027–2028 是采购窗口**。
+**关键洞察**：HSM 替换（机会 1）的采购高峰在 **2027–2028**，因为 Track B 的首波（代码/固件签名）需要 HSM 支持。框架指出："HSM procurement alone can take 6–12 months from order to deployment"（第 156 页），以及"Organizations that wait until Year 3 to discover their HSMs don't support PQC key types face 12–18 month delays for procurement, delivery, and deployment"（第 168 页）。倒推 2030/2031 截止日，**2027–2028 是采购窗口**。
 
 ---
 
