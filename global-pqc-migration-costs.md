@@ -247,7 +247,7 @@
 
 **来源**：[Applied Quantum PQC Migration Framework v3.0](https://pqcframework.org/wp-content/uploads/2026/09/The-Applied-Quantum-PQC-Migration-Framework-Universal-v3.0.pdf)（Marin Ivezic，2026-09）；[Keyfactor](https://www.keyfactor.com/education-center/pqc-migration-guide-how-to-migrate-to-post-quantum-cryptography/)；[NCSC](https://www.ncsc.gov.uk/guidance/pqc-migration-timelines)；[Secria](https://secria.me/blog/pqc-migration-roadmap)
 
-早期框架把"密钥交换 → 签名 → 静态数据"作为单一优先级列表。**v3.0 废除了这种串行化**，因为把签名当作"第二梯队"会系统性地延迟那些**前置时间最长**的迁移（PKI 架构决策、工具链支持、HSM 依赖）。
+早期框架把"密钥交换 → 签名 → 静态数据"作为单一优先级列表。**v2.1 废除了这种串行化**（v3.0 延续），因为把签名当作"第二梯队"会系统性地延迟那些**前置时间最长**的迁移（PKI 架构决策、工具链支持、HSM 依赖）。
 
 正确的模型是**两条并行轨道**：
 
@@ -331,15 +331,29 @@
 | **4. 签名和 PKI** | 2031 | 代码签名、证书、内部 PKI、令牌 | NCSC 最高优先级 2031；美国联邦签名 2031 底 |
 | **5. 完成** | 2035 | 长尾、遗留退役、关闭纯经典路径 | NCSC 和 NIST：2035 |
 
+**注意**：此表综合多个外部来源（Secria、ArcQubit、NCSC、OMB M-26-15），**不是** Applied Quantum Framework 的直接路线图。Applied Quantum Framework 的 Activity 4.2 使用不同的 Year 1–5 结构：
+
+| 年份 | 焦点 | 关键里程碑 |
+|---|---|---|
+| **Year 1** | Foundation | Crypto-BOM v1；2–4 个混合试点（TLS、VPN）；供应商承诺；策略更新；团队培训 |
+| **Year 2** | Tier-1 Rollout | 所有 Tier-1 互联网端点部署混合/PQC；PKI 密钥寿命缩短；代码签名双签试点 |
+| **Year 3** | Bulk Migration | Tier-2 系统迁移；内部东西向流量混合启用；HSM 固件升级；供应商产品升级跟踪 |
+| **Year 4** | Long Tail & OT | Tier-3/4 系统处理；OT 网关保护部署；嵌入式设备迁移或遏制；补偿控制 |
+| **Year 5** | Hardening & Agility | 消除剩余补偿控制；实现全资产 crypto-agility；从混合过渡到纯 PQC；达到目标成熟度 |
+
+来源：[Applied Quantum Framework](https://pqcframework.org/wp-content/uploads/2026/09/The-Applied-Quantum-PQC-Migration-Framework-Universal-v3.0.pdf)，Activity 4.2
+
 ### 2.6.5 发现优先级分层
 
-**来源**：[Applied Quantum Framework](https://pqcframework.org/wp-content/uploads/2026/09/The-Applied-Quantum-PQC-Migration-Framework-Universal-v3.0.pdf)
+**来源**：[Applied Quantum Framework](https://pqcframework.org/wp-content/uploads/2026/09/The-Applied-Quantum-PQC-Migration-Framework-Universal-v3.0.pdf)，Activity 1.0 Step 3
 
 | 优先级 | 描述 | 目标时间 | 覆盖 |
 |---|---|---|---|
 | **A** | 互联网暴露 + 处理长寿命机密数据或信任锚 | 30–60 天 | **20–30% 的发现努力 → 70–80% 的风险覆盖** |
-| **B** | 内部 Tier-1 系统， Significant 数据敏感性 | 60–120 天 | 中等 |
+| **B** | 内部 Tier-1 系统，Significant 数据敏感性 | 60–120 天 | 中等 |
 | **C** | 其他所有 | 6–12 个月（持续） | 剩余 |
+
+**事实核查**：此表与框架 Activity 1.0 Step 3 完全一致。框架原文："This approach delivers 70–80% of risk coverage with 20–30% of total discovery effort."（第 49 页）
 
 ### 2.6.6 典型迁移顺序（综合多来源）
 
@@ -353,7 +367,7 @@
 | **4** | **代码签名** | 高，长寿命工件 | ML-DSA 签名密钥和链 | HSM 固件或硬件刷新 |
 | **5** | **SSH 密钥交换和认证** | 中 | mlkem768x25519-sha256 | OpenSSH 10.0+ |
 | **6** | **内部 TLS 和认证** | 低（但仍需要） | 混合密钥交换 | 同上 |
-| **7** | **嵌入式和遗留系统** |  varies | 补偿控制、隔离或计划替换 | 设备寿命和更新可行性 |
+| **7** | **嵌入式和遗留系统** | varies | 补偿控制、隔离或计划替换 | 设备寿命和更新可行性 |
 
 **通常先迁的**（[PostQuantumField](https://www.postquantumfield.com/blog/post-quantum-migration-checklist)）：
 1. 面向互联网的 TLS 密钥建立，携带长寿命敏感数据
@@ -361,6 +375,13 @@
 3. 通过公共网络携带敏感数据的 VPN 隧道
 4. 面向互联网系统的 SSH 密钥交换和认证
 5. 内部 TLS 和认证（优先级较低，但仍需要）
+
+**重要说明**：此表呈现为**串行顺序**，但 Applied Quantum Framework 的 Two-Track Migration Model 明确指出：**Track A（密钥交换）和 Track B（签名/PKI）必须作为并行工作流运行，不是串行列表**。框架原文："Earlier versions of this framework presented key exchange, then signatures, then data at rest as a single priority order; v2.1 retires that serialization, because treating signatures as second in line systematically delays the migrations with the longest lead times."（第 99–100 页）
+
+正确的理解是：
+- **Track A 内部**：按暴露面排序（互联网 TLS/VPN → 内部东西向 → 应用内嵌）
+- **Track B 内部**：按信任锚寿命和前置时间排序（代码/固件签名 → CA 现代化 → 终端实体）
+- **Track A 与 Track B 之间**：并行启动，Track B 应在 90 天内启动（第 132 页）
 
 ### 2.6.7 什么**不**需要迁移
 
