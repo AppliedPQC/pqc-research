@@ -315,7 +315,12 @@ The scheme behind Waystone's P-521 type is drafted in a
 [libp521](https://github.com/Roasbeef/libp521). It packs a public key into 66
 bytes, using a spare bit for the parity of y, so keys are not x-only and
 BIP-327's parity tracking is dropped. A signature is the encoded R followed by s,
-132 bytes in the draft; Wuille proposes bit-packing it to Waystone's 131. Every
+132 bytes in the draft; Wuille proposes bit-packing it to Waystone's 131, and
+Osuntokun gives the layout (2026-12-18): each leading byte carries a single bit of
+data, so the two merge into one header byte holding R's y parity and the top bits
+of R's x and of s, with the five bits between required to be zero so that the
+encoding stays canonical. Only the encoding changes, not signing or
+verification; the draft has not yet adopted it. Every
 hash is SHAKE256 with length-prefixed, versioned domain separation, not BIP-340's
 tagged SHA-256. MuSig2 follows BIP-327 otherwise: key-aggregation coefficients,
 a nonce coefficient over the two nonces, the aggregate key and the message, and
@@ -335,7 +340,8 @@ RustCrypto's P-521 that follows the libp521 draft 4 encoding, hashing and key
 aggregation and reproduces its test vectors, measures 881 µs to sign and 1.97 ms
 to verify on one core of a Xeon Platinum 8375C, against 37 µs and 84 µs for
 libsecp256k1, and 22.7 ms against 0.87 ms for a two-signer session: a factor of
-about 26, most of it the implementation.
+about 26, most of it the implementation. It encodes signatures in the draft's 132 bytes by
+default and the proposed 131 bytes as an experimental option.
 
 **N SHRINCS keys, presigned.** The leaf commits one SHRINCS key per signer and
 requires all N signatures, through a chain of `OP_CHECKSIGVERIFY` or an
