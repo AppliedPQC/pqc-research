@@ -904,7 +904,7 @@ layer's timeline, not the L2's.
 - P. Wuille, *Waystone: Bitcoin cryptography upgrade proposal*, Delving Bitcoin, 2026-12-17 — <https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789>
 - AppliedPQC, *shrincs-rs*, a SHRINCS reference implementation — <https://github.com/AppliedPQC/shrincs-rs>
 - O. Osuntokun, *Exploring P-521 for Bitcoin: BIP-32, Schnorr and MuSig2*, Delving Bitcoin, 2026-12-16 — <https://delvingbitcoin.org/t/exploring-p-521-for-bitcoin-bip-32-schnorr-and-musig2/3723>; *libp521* — <https://github.com/Roasbeef/libp521>
-- GOAT Network, *PQMuSig2*, MuSig2 on secp256k1, P-384 and P-521 — <https://github.com/GOATNetwork/PQMuSig2>
+- GOAT Network, *XMuSig2*, MuSig2 on secp256k1, P-384 and P-521 — <https://github.com/GOATNetwork/XMuSig2>
 - Espresso Systems, *Practical Quantum Safe Bitcoin (PQSB)*, December 2026 — <https://github.com/EspressoSystems/PQSB>
 - NIST, FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) — <https://csrc.nist.gov/pubs/fips/204/final>, <https://csrc.nist.gov/pubs/fips/205/final>
 - Post-Quantum Ethereum — <https://pq.ethereum.org/>
