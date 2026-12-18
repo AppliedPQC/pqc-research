@@ -331,11 +331,11 @@ thread, Wuille reports preliminary figures for a libsecp256k1-style C
 implementation on Zen 5: P-521 Schnorr signing in 33.8 µs and verification in
 73.4 µs, against 8.8 µs and 21.0 µs for secp256k1 Schnorr, 3.5 to 4 times
 slower. [PQMuSig2](https://github.com/GOATNetwork/PQMuSig2), a MuSig2 port on
-RustCrypto's P-521, measures 965 µs to sign and 2.05 ms to verify on one core of
-a Xeon Platinum 8375C, against 37 µs and 84 µs for libsecp256k1, and 23.2 ms
-against 0.87 ms for a two-signer session: a factor of about 26, most of it the
-implementation. PQMuSig2 uses x-only keys and its own SHAKE256 ciphersuite, so
-neither its encoding nor its challenge matches the draft.
+RustCrypto's P-521 that follows the libp521 draft 4 encoding, hashing and key
+aggregation and reproduces its test vectors, measures 881 µs to sign and 1.97 ms
+to verify on one core of a Xeon Platinum 8375C, against 37 µs and 84 µs for
+libsecp256k1, and 22.7 ms against 0.87 ms for a two-signer session: a factor of
+about 26, most of it the implementation.
 
 **N SHRINCS keys, presigned.** The leaf commits one SHRINCS key per signer and
 requires all N signatures, through a chain of `OP_CHECKSIGVERIFY` or an
