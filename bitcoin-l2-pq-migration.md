@@ -335,13 +335,20 @@ The cost of the curve itself is smaller than earlier ports suggest. In the same
 thread, Wuille reports preliminary figures for a libsecp256k1-style C
 implementation on Zen 5: P-521 Schnorr signing in 33.8 µs and verification in
 73.4 µs, against 8.8 µs and 21.0 µs for secp256k1 Schnorr, 3.5 to 4 times
-slower. [PQMuSig2](https://github.com/GOATNetwork/PQMuSig2), a MuSig2 port on
+slower. [XMuSig2](https://github.com/GOATNetwork/XMuSig2), a MuSig2 port on
 RustCrypto's P-521 that follows the libp521 draft 4 encoding, hashing and key
 aggregation and reproduces its test vectors, measures 881 µs to sign and 1.97 ms
 to verify on one core of a Xeon Platinum 8375C, against 37 µs and 84 µs for
 libsecp256k1, and 22.7 ms against 0.87 ms for a two-signer session: a factor of
 about 26, most of it the implementation. It encodes signatures in the draft's 132 bytes by
-default and the proposed 131 bytes as an experimental option.
+default and the proposed 131 bytes as an experimental option. On the
+verifier side, checking the partial signatures of a session as one random-linear-combination
+batch takes 36 ms for 100 signers, against 273 ms signer by signer, and checking
+ten sessions together takes 0.64 to 0.75 of the time of checking them one by one.
+The open challenge width barely matters here: a 256-bit challenge (libp521
+draft 5) cuts single verification from 1.40 to 0.90 ms in the same benchmark but
+leaves every partial-signature path unchanged, because in a batch the challenge
+multiplies one aggregate.
 
 **N SHRINCS keys, presigned.** The leaf commits one SHRINCS key per signer and
 requires all N signatures, through a chain of `OP_CHECKSIGVERIFY` or an
