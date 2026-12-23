@@ -199,27 +199,33 @@ Two draft BIPs address the problem; neither is activated.
 defines an output type that commits no public key on chain, and
 [BIP-361](https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki)
 proposes a pre-announced sunset of legacy ECDSA and Schnorr spends. BIP-361
-depends on a post-quantum signature BIP that does not yet exist. The first
+depends on a post-quantum signature BIP, and none has been merged. The first
 candidate, [SHRINCS](https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md),
-posted as a draft in August 2026, is hash-based: a stateful signature from 548
+posted as a draft in August 2026 and since numbered BIP 363 (an
+[open pull request](https://github.com/bitcoin/bips/pull/2407)), is hash-based: a stateful signature from 548
 bytes with an SLH-DSA fallback of 5,777 bytes under one 48-byte public key. It
 supports no multi-signature aggregation, which bears directly on a bridge whose
 covenant is emulated by a multi-signature (section 5).
 
 The [Waystone proposal](https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789),
-posted on 2026-12-17, is the first to pair an output type with a post-quantum
-signature. It adds a P2MR output (following BIP-360) with one leaf type, whose
+posted on 2026-12-17, pairs an output type with a post-quantum signature. It
+revises an [earlier design](https://delvingbitcoin.org/t/design-for-a-bitcoin-cryptography-upgrade/3338)
+by the same group, which already combined a P2MR-like output with SHRINCS and
+P-521. Waystone adds a P2MR output (following BIP-360) with one leaf type, whose
 semantics are BIP-342's "with the exact same opcodes, including OP_CHECKSIG,
 OP_CHECKSIGVERIFY and OP_CHECKSIGADD". A prefix byte on each public key selects
-its type: P-521 Schnorr (66-byte keys and, as proposed, 131-byte signatures; see section 5.1), SHRINCS, a hybrid of
-the two in which the SHRINCS signature also covers the P-521 signature, and each
+its type: P-521 Schnorr (66-byte keys and 131-byte signatures; see section 5.1),
+SHRINCS, a hybrid of the two in which the SHRINCS signature also covers the P-521 signature, and each
 of these with a secp256k1 BIP-340 key added. A secp256k1 key alone is not offered.
 Stack limits are raised "for certain opcodes" to fit SHRINCS signatures; the
 values are not given. Waystone states SHRINCS stateful signatures as 548 to
 4,615 bytes, and stateless as 5,777 bytes. It specifies no multi-signature for
 either curve or for SHRINCS, and no covenant opcode. P-521 resists a quantum
 computer no better than secp256k1: in Waystone it is a hedge against classical
-cryptanalysis, and only the SHRINCS path is post-quantum.
+cryptanalysis, and only the SHRINCS path is post-quantum. The earlier design
+required a SHRINCS spending path in every wallet and expected P-521 to be
+disabled one day through a "Tripwire". Waystone drops both, so an output is
+post-quantum only if its owner chooses SHRINCS.
 
 ### 4.2 Ethereum
 
@@ -302,53 +308,23 @@ removing it.
 
 Waystone has no standalone secp256k1 key type, so a bridge that moves its
 outputs into Waystone's P2MR must also move its covenant key. Two routes exist,
-and only one is post-quantum.
+and only one is post-quantum. Waystone does not require that one, so the bridge
+has to choose it.
 
 **P-521 MuSig2.** The signer set aggregates one P-521 key and presigns the graph
-exactly as today, with one 66-byte key and one signature of 131 or 132 bytes per
-spend. This keeps the construction but not the goal: the aggregate's discrete
-logarithm falls to a quantum adversary just as on secp256k1.
-
-The scheme behind Waystone's P-521 type is drafted in a
-[companion thread](https://delvingbitcoin.org/t/exploring-p-521-for-bitcoin-bip-32-schnorr-and-musig2/3723)
-(2026-12-16) with a Go implementation,
-[libp521](https://github.com/Roasbeef/libp521). It packs a public key into 66
-bytes, using a spare bit for the parity of y, so keys are not x-only and
-BIP-327's parity tracking is dropped. A signature is the encoded R followed by s,
-132 bytes in the draft; Wuille proposes bit-packing it to Waystone's 131, and
-Osuntokun gives the layout (2026-12-18): each leading byte carries a single bit of
-data, so the two merge into one header byte holding R's y parity and the top bits
-of R's x and of s, with the five bits between required to be zero so that the
-encoding stays canonical. Only the encoding changes, not signing or
-verification; the draft has not yet adopted it. Every
-hash is SHAKE256 with length-prefixed, versioned domain separation, not BIP-340's
-tagged SHA-256. MuSig2 follows BIP-327 otherwise: key-aggregation coefficients,
-a nonce coefficient over the two nonces, the aggregate key and the message, and
-132-byte public nonces. The hash choice, the output widths of the challenge and
-the nonce, and the signature encoding are all marked open. The draft's Lean
-proofs cover Schnorr unforgeability in an ideal-XOF model; for MuSig2 they
-assume the signer set is known at nonce generation and do not yet cover key
-tweaks. Adaptor signatures are left to the specification, and the thread does
-not discuss constant-time implementation.
-
-The cost of the curve itself is smaller than earlier ports suggest. In the same
-thread, Wuille reports preliminary figures for a libsecp256k1-style C
-implementation on Zen 5: P-521 Schnorr signing in 33.8 µs and verification in
-73.4 µs, against 8.8 µs and 21.0 µs for secp256k1 Schnorr, 3.5 to 4 times
-slower. [XMuSig2](https://github.com/GOATNetwork/XMuSig2), a MuSig2 port on
-RustCrypto's P-521 that follows the libp521 draft 4 encoding, hashing and key
-aggregation and reproduces its test vectors, measures 881 µs to sign and 1.97 ms
-to verify on one core of a Xeon Platinum 8375C, against 37 µs and 84 µs for
-libsecp256k1, and 22.7 ms against 0.87 ms for a two-signer session: a factor of
-about 26, most of it the implementation. It encodes signatures in the draft's 132 bytes by
-default and the proposed 131 bytes as an experimental option. On the
-verifier side, checking the partial signatures of a session as one random-linear-combination
-batch takes 36 ms for 100 signers, against 273 ms signer by signer, and checking
-ten sessions together takes 0.64 to 0.75 of the time of checking them one by one.
-The open challenge width barely matters here: a 256-bit challenge (libp521
-draft 5) cuts single verification from 1.40 to 0.90 ms in the same benchmark but
-leaves every partial-signature path unchanged, because in a batch the challenge
-multiplies one aggregate.
+exactly as today, with one 66-byte key and one 131-byte signature per spend.
+This keeps the construction but not the goal: the aggregate's discrete logarithm
+falls to a quantum adversary just as on secp256k1. The scheme is still a draft,
+in a [companion thread](https://delvingbitcoin.org/t/exploring-p-521-for-bitcoin-bip-32-schnorr-and-musig2/3723)
+and its Go implementation, [libp521](https://github.com/Roasbeef/libp521), whose
+draft 6 (2026-12-18) has the 131-byte encoding and a 256-bit challenge; its
+unforgeability against malicious cosigners is listed there as unproven.
+[MuSig2-P521](https://github.com/GOATNetwork/MuSig2-P521), a Rust port, follows
+drafts 4 and 5 and does not interoperate with draft 6. Its
+[last benchmark against secp256k1](https://github.com/GOATNetwork/MuSig2-P521/blob/07afb18/README.md#performance)
+measures a two-signer session at 12.0 ms, against 0.92 ms for libsecp256k1, a
+factor of 13. Part of that is the implementation: Wuille's preliminary figures
+for an optimised C version put P-521 Schnorr at 3.5 to 4 times secp256k1.
 
 **N SHRINCS keys, presigned.** The leaf commits one SHRINCS key per signer and
 requires all N signatures, through a chain of `OP_CHECKSIGVERIFY` or an
@@ -364,29 +340,29 @@ tree with at least G leaves; beyond the tree, signing falls back to 5,777-byte
 stateless signatures.
 
 **Table 5.** Cost of the SHRINCS covenant, from the
-[shrincs-rs](https://github.com/AppliedPQC/shrincs-rs) reference implementation on
-the same processor.
+[shrincs-rs](https://github.com/AppliedPQC/shrincs-rs) reference implementation.
 
 | Graph size G (balanced tree) | Signature | Sign, per transaction | Key generation | Verify | Witness per spend, N=4 | Witness per spend, N=7 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 32 (d=5) | 612 B | 1.8 ms | 31 ms | 0.023 ms | ~2.4 KB | ~4.3 KB |
-| 256 (d=8) | 660 B | 11 ms | 37 ms | 0.026 ms | ~2.6 KB | ~4.6 KB |
-| 1,024 (d=10) | 693 B | 45 ms | 71 ms | 0.022 ms | ~2.8 KB | ~4.9 KB |
-| stateless fallback | 5,777 B | 151 ms | — | 0.12 ms | ~23 KB | ~40 KB |
+| 32 (d=5) | 612 B | 3.5 ms | 66 ms | 0.059 ms | ~2.4 KB | ~4.3 KB |
+| 256 (d=8) | 660 B | 29 ms | 91 ms | 0.054 ms | ~2.6 KB | ~4.6 KB |
+| 1,024 (d=10) | 693 B | 113 ms | 178 ms | 0.055 ms | ~2.8 KB | ~4.9 KB |
+| stateless fallback | 5,777 B | 362 ms | — | 0.33 ms | ~23 KB | ~40 KB |
 
-*Notes.* Sizes are exact; timings are medians of three runs of a reference
-implementation, so read them as orders of magnitude. Witness per spend counts
+*Notes.* Sizes are exact. Timings are medians of three runs of
+`cargo run --release --example bench` at commit `e4b37e8` on one shared Xeon
+Platinum 8375C, so read them as orders of magnitude. Witness per spend counts
 the N signatures; the N 49-byte prefixed keys sit in the leaf script, which a
-spend also reveals, adding about 0.2 KB at N=4 and 0.3 KB at N=7. A signer
-presigning a 256-transaction graph spends about 3 s. shrincs-rs measures its
-deepest stateful leaf at 4,619 bytes against Waystone's stated 4,615; the
-balanced trees above do not reach it. Every signature exceeds today's 520-byte
-element limit, so the route depends on Waystone's raised limits applying to
-these opcodes.
+spend also reveals, adding about 0.2 KB at N=4 and 0.3 KB at N=7. At these rates
+a signer presigns a 256-transaction graph in about 7 s and a 1,024-transaction
+graph in about 2 minutes. Nearly all of that is the reference implementation
+rebuilding the stateful tree for every signature; a signer that keeps the tree
+pays for it once. Every signature exceeds today's 520-byte element limit, so the
+route depends on Waystone's raised limits applying to these opcodes.
 
 Against today's single 64-byte MuSig2 signature, the witness of a spend grows
-roughly forty- to eighty-fold, linearly in N, and presigning costs each signer
-seconds rather than milliseconds. A hybrid leaf can check the P-521 aggregate
+roughly forty- to eighty-fold, linearly in N, and presigning a large graph with
+the reference implementation costs each signer seconds to minutes. A hybrid leaf can check the P-521 aggregate
 and the N SHRINCS signatures together, keeping classical security if SHRINCS
 breaks and post-quantum security if P-521 does, at the sum of both costs.
 
@@ -904,7 +880,8 @@ layer's timeline, not the L2's.
 - P. Wuille, *Waystone: Bitcoin cryptography upgrade proposal*, Delving Bitcoin, 2026-12-17 — <https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789>
 - AppliedPQC, *shrincs-rs*, a SHRINCS reference implementation — <https://github.com/AppliedPQC/shrincs-rs>
 - O. Osuntokun, *Exploring P-521 for Bitcoin: BIP-32, Schnorr and MuSig2*, Delving Bitcoin, 2026-12-16 — <https://delvingbitcoin.org/t/exploring-p-521-for-bitcoin-bip-32-schnorr-and-musig2/3723>; *libp521* — <https://github.com/Roasbeef/libp521>
-- GOAT Network, *XMuSig2*, MuSig2 on secp256k1, P-384 and P-521 — <https://github.com/GOATNetwork/XMuSig2>
+- GOAT Network, *MuSig2-P521*, MuSig2 on P-521 — <https://github.com/GOATNetwork/MuSig2-P521>
+- AntoineP et al., *Design for a Bitcoin cryptography upgrade*, Delving Bitcoin, December 2026 — <https://delvingbitcoin.org/t/design-for-a-bitcoin-cryptography-upgrade/3338>
 - Espresso Systems, *Practical Quantum Safe Bitcoin (PQSB)*, December 2026 — <https://github.com/EspressoSystems/PQSB>
 - NIST, FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) — <https://csrc.nist.gov/pubs/fips/204/final>, <https://csrc.nist.gov/pubs/fips/205/final>
 - Post-Quantum Ethereum — <https://pq.ethereum.org/>
