@@ -52,8 +52,10 @@ separate parties.
   states that it "does not include the introduction of post-quantum signature
   schemes", and
   [BIP-361](https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki)
-  lists `Requires: TBD Post Quantum Signature BIP`. Value held in classical L1
-  outputs is on Bitcoin's timeline, not the L2's.
+  lists `Requires: TBD Post Quantum Signature BIP`. Several proposals of
+  December 2026 (section 4.1) would supply both, but all are drafts and none has
+  consensus. Value held in classical L1 outputs is on Bitcoin's timeline, not the
+  L2's.
 - **The L2 borrows a consensus stack** from a third ecosystem, and inherits that
   ecosystem's migration path and constraints.
 - **The L2 owns a bridge** whose trust root is cryptography of its own choosing,
@@ -130,7 +132,7 @@ that cannot be completed, the retirement of immutable precompile callers.
 | 3 | Consensus keys (row 5) | Validator key types | A post-quantum key type in the consensus stack | Per-validator key rotation | Disallow new classical consensus keys | the L2, with its consensus stack |
 | 4 | Execution accounts (row 6) | Accounts whose public keys are revealed; signature authority accepted by contracts | Post-quantum transactions and verification | Each holder migrates its own account | Revoke both the transaction and the `ecrecover` powers of the old key (section 8) | the execution ecosystem |
 | 4 | EVM precompiles (row 7) | Callers of pairing and KZG precompiles, and their upgradeability | Additive post-quantum precompiles | Upgradeable callers move | Immutable callers cannot be retired | the execution ecosystem |
-| 5 | Settlement and bridge outputs (rows 1–2) | Outputs that commit a public key on chain | A post-quantum output type and signature | Move value into the new output type | Sunset of legacy spends | the base layer |
+| 5 | Settlement and bridge outputs (rows 1–2) | Outputs that commit a public key on chain | A post-quantum output type and signature (candidate: a script-tree output with SHRINCS checks, section 4.1) | Move value into the new output type; for the covenant, presign new peg-ins under N SHRINCS keys (section 5.1) | Sunset of legacy spends; stop accepting peg-ins under the MuSig2 key | the base layer |
 
 *Notes.* Row references are to Table 1; row 4, the hash-based data commitments,
 needs no migration and is omitted. Order 0 is a precondition for every other row,
@@ -198,12 +200,51 @@ Two draft BIPs address the problem; neither is activated.
 defines an output type that commits no public key on chain, and
 [BIP-361](https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki)
 proposes a pre-announced sunset of legacy ECDSA and Schnorr spends. BIP-361
-depends on a post-quantum signature BIP that does not yet exist. The first
+depends on a post-quantum signature BIP, and none has been merged. The first
 candidate, [SHRINCS](https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md),
-posted as a draft in August 2026, is hash-based: a stateful signature from 548
-bytes with an SLH-DSA fallback of 5,777 bytes under one public key. It defines no
-output type, and it supports no multi-signature aggregation, which bears directly
-on a bridge whose covenant is emulated by a multi-signature (section 5).
+posted as a draft in August 2026 and since numbered BIP 363 (an
+[open pull request](https://github.com/bitcoin/bips/pull/2407)), is hash-based: a stateful signature from 548
+bytes with an SLH-DSA fallback of 5,777 bytes under one 48-byte public key. It
+supports no multi-signature aggregation, which bears directly on a bridge whose
+covenant is emulated by a multi-signature (section 5).
+
+In December 2026 several competing soft-fork proposals paired such a signature
+with an output type. As of 2026-12-23 none has consensus, an assigned BIP number
+for its script rules, or an activation plan:
+
+- **[Waystone](https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789)**
+  (2026-12-17) revises an [earlier design](https://delvingbitcoin.org/t/design-for-a-bitcoin-cryptography-upgrade/3338)
+  by the same group. It takes BIP-360's P2MR output and offers P-521 Schnorr,
+  SHRINCS, a hybrid of the two, and each of these with a secp256k1 key added. It
+  does not offer secp256k1 alone.
+- **[Hashstone](https://delvingbitcoin.org/t/hashstone-hashcover-p-521/3835)**
+  (2026-12-19) also takes P2MR, SHRINCS and P-521, and keeps secp256k1 alone as an
+  option. It is the most specified: its
+  [draft BIPs](https://github.com/bitcoin-hashstone/bips/pull/4) define a new
+  tapscript leaf version in which the existing signature opcodes select the
+  scheme by key length. It extends
+  **[Hashcover](https://delvingbitcoin.org/t/hashcover-safeguard-ecc-break-with-mimimal-change/3559)**
+  (2026-12-11), which had P2MR and SHRINCS only.
+- **[P2ST](https://delvingbitcoin.org/t/3552)** (2026-12-11) replaces BIP-360 with
+  a simpler script-tree output and leaves the signature schemes to other BIPs. Its
+  authors' wider proposal, [Golditree](https://delvingbitcoin.org/t/3663), pairs it
+  with another curve, Decaf448, and with hash-based signatures other than SHRINCS
+  at a later stage.
+
+They disagree mainly on elliptic curves: whether secp256k1 may be used alone, and
+which larger curve to add. That matters little here, because no elliptic curve
+resists a quantum computer; a larger one is a hedge against classical
+cryptanalysis. On what a post-quantum bridge needs, Waystone, Hashstone and
+Hashcover agree: an output that commits only to a script tree, SHRINCS
+verification with 48-byte keys and signatures of 548 to 4,615 bytes (stateful) or
+5,777 bytes (stateless), and checks that can be combined in one script. The drafts
+that state a stack-element limit raise it from 520 bytes far enough for SHRINCS: to
+6,000 bytes in Hashstone, Hashcover and
+[CHECKSIGMUX](https://github.com/pqc-workgroup/CHECKSIGMUX), the key-prefix design
+that Waystone cites, and to 10,000 in P2ST. None defines a multi-signature for
+SHRINCS or a covenant opcode, and none obliges a user to choose the post-quantum
+option. This paper therefore plans against the shared part and not against one
+proposal.
 
 ### 4.2 Ethereum
 
@@ -268,7 +309,9 @@ quantum adversary removes: the discrete logarithm of the aggregated public key i
 a key that signs any transaction, and the presigned graph then no longer
 constrains the deposit. A post-quantum emulation needs a post-quantum
 multi-signature to presign with, which SHRINCS does not provide, or a script that
-checks N individual post-quantum signatures, at a size linear in N. A native
+checks N individual post-quantum signatures, at a size linear in N. The second
+option becomes expressible under any proposal that adds SHRINCS to script
+(section 4.1); section 5.1 lays it out. A native
 covenant opcode, such as `OP_CHECKTEMPLATEVERIFY`
 ([BIP-119](https://github.com/bitcoin/bips/blob/master/bip-0119.mediawiki)),
 would enforce the graph without a signing key, and so without the exposure,
@@ -280,6 +323,97 @@ remains in such outputs, so a policy that rotates outputs on a schedule, caps th
 value in any one output and shortens the lifetime of connector outputs reduces it
 without waiting on the base layer. Such a policy bounds the risk rather than
 removing it.
+
+### 5.1 Switching the covenant to SHRINCS
+
+This section assumes only what the leading proposals of section 4.1 share: a
+script-tree output and SHRINCS checks that a script can combine. Whether moving to
+the new output also forces a new covenant key depends on the proposal. Under
+Hashstone the bridge could keep its secp256k1 MuSig2 key; under Waystone it could
+not. Neither makes the covenant post-quantum by itself, so the bridge has to choose
+that. Three routes have been proposed, and one gives both post-quantum security and
+the covenant's present trust assumption.
+
+**P-521 MuSig2.** The signer set aggregates one P-521 key and presigns the graph
+exactly as today, with one 66-byte key and one signature of 131 bytes (Waystone) or
+132 bytes (Hashstone) per spend. This keeps the construction but not the goal: the
+aggregate's discrete logarithm falls to a quantum adversary just as on secp256k1.
+The scheme is still a draft, in a
+[public thread](https://delvingbitcoin.org/t/exploring-p-521-for-bitcoin-bip-32-schnorr-and-musig2/3723)
+and its Go implementation, [libp521](https://github.com/Roasbeef/libp521), whose
+unforgeability against malicious cosigners is listed there as unproven. Hashstone
+specifies the signature of its draft 4, while libp521 itself has moved to draft 6.
+[MuSig2-P521](https://github.com/GOATNetwork/MuSig2-P521), a Rust port, follows
+drafts 4 and 5. Its
+[last benchmark against secp256k1](https://github.com/GOATNetwork/MuSig2-P521/blob/07afb18/README.md#performance)
+measures a two-signer session at 12.0 ms, against 0.92 ms for libsecp256k1, a
+factor of 13. Part of that is the implementation: Wuille's preliminary figures
+for an optimised C version put P-521 Schnorr at 3.5 to 4 times secp256k1.
+
+**One SHRINCS key, signed by multi-party computation.** Signers can jointly produce
+one ordinary SHRINCS signature, so a spend would carry one signature whatever N is.
+A [prototype](https://github.com/pGerhart/SHRINCS-MPC) for four parties generates a
+key for 2,048 signatures in 160 s and then signs in 72 ms each, between four
+European data centres. It tolerates one malicious party of four. That is a weaker
+assumption than the covenant makes today, where one honest signer of N is enough,
+so it suits custody better than covenant emulation. Threshold schemes such as
+[PRAWNS](https://eprint.iacr.org/2026/2142) and
+[CRABS](https://delvingbitcoin.org/t/3754) are at the research stage.
+
+**N SHRINCS keys, presigned.** The leaf commits one SHRINCS key per signer and
+requires all N signatures, through a chain of verifying checks or a counted sum
+compared with N (`OP_CHECKSIGVERIFY` and `OP_CHECKSIGADD` in Waystone and
+Hashstone, dedicated SHRINCS opcodes in Hashcover). Presigning does not need aggregation. For
+each peg-in, every signer generates a fresh SHRINCS key, signs every transaction
+of the graph with it, and deletes it. A spend carries the N presigned
+signatures, and a single honest deletion again confines the deposit to the
+graph. There is no aggregate key, so there is no discrete logarithm to recover.
+SHRINCS's state, a counter that must never repeat, is the easy case here: a key
+signs one batch, the graph of one peg-in, and is then deleted, so the counter
+never outlives a single signing run. A graph of G transactions needs a stateful
+tree with at least G leaves; beyond the tree, signing falls back to 5,777-byte
+stateless signatures.
+
+**Table 5.** Cost of the SHRINCS covenant, from the
+[shrincs-rs](https://github.com/AppliedPQC/shrincs-rs) reference implementation.
+
+| Graph size G (balanced tree) | Signature | Sign, per transaction | Key generation | Verify | Witness per spend, N=4 | Witness per spend, N=7 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 32 (d=5) | 612 B | 3.5 ms | 66 ms | 0.059 ms | ~2.4 KB | ~4.3 KB |
+| 256 (d=8) | 660 B | 29 ms | 91 ms | 0.054 ms | ~2.6 KB | ~4.6 KB |
+| 1,024 (d=10) | 693 B | 113 ms | 178 ms | 0.055 ms | ~2.8 KB | ~4.9 KB |
+| stateless fallback | 5,777 B | 362 ms | — | 0.33 ms | ~23 KB | ~40 KB |
+
+*Notes.* Sizes are exact. Timings are medians of three runs of
+`cargo run --release --example bench` at commit `e4b37e8` on one shared Xeon
+Platinum 8375C, so read them as orders of magnitude. Witness per spend counts
+the N signatures; the N keys, 48 bytes each or 49 with a type prefix, sit in the leaf script, which a
+spend also reveals, adding about 0.2 KB at N=4 and 0.3 KB at N=7. At these rates
+a signer presigns a 256-transaction graph in about 7 s and a 1,024-transaction
+graph in about 2 minutes. Nearly all of that is the reference implementation
+rebuilding the stateful tree for every signature; a signer that keeps the tree
+pays for it once. Every signature exceeds today's 520-byte element limit and fits
+the 6,000 bytes of the drafts in section 4.1. Hashstone also charges each stateful
+check 160 units of the input's signature budget; each check adds over 600 bytes of
+witness, and so more budget than it uses.
+
+Against today's single 64-byte MuSig2 signature, the witness of a spend grows
+roughly forty- to eighty-fold, linearly in N, and presigning a large graph with
+the reference implementation costs each signer seconds to minutes. A hybrid leaf can check the P-521 aggregate
+and the N SHRINCS signatures together, keeping classical security if SHRINCS
+breaks and post-quantum security if P-521 does, at the sum of both costs.
+
+**The switch, stage by stage.** *Identify*: the covenant key and the outputs
+that commit it (done for GOAT, Table 9). *Introduce and test*: per-signer
+SHRINCS presigning, measured off chain (Table 5), then a signer and witness builder.
+The key, the signature and the presigning flow are the same under every proposal that
+uses SHRINCS; only the leaf format and the signed message differ, so these should sit
+behind one interface until a proposal is adopted. *Move*: after
+activation, new peg-ins lock to the SHRINCS leaf, and existing deposits move as
+their outputs rotate under the policy above. *Retire*: the bridge stops
+accepting peg-ins under the MuSig2 key, and the base layer's sunset of legacy
+spends closes the old path. The L2 can do the first two stages now; the last
+two wait on Bitcoin.
 
 ## 6. The bridge proof system
 
@@ -307,9 +441,9 @@ The designs that bring a SNARK verifier to Bitcoin form one line of work. Each
 answers the question *how is a Bitcoin script convinced that a Groth16 proof
 verified*, and each moves more of the pairing arithmetic off chain. What varies
 across generations is the execution of verification; the relation verified is
-invariant (Table 5).
+invariant (Table 6).
 
-**Table 5.** Generations of the Groth16 verifier on Bitcoin.
+**Table 6.** Generations of the Groth16 verifier on Bitcoin.
 
 | Generation | Mechanism | Cost addressed | Relation asserted |
 | --- | --- | --- | --- |
@@ -477,9 +611,9 @@ mixed indefinitely, and the classical key is retained as an account key rather
 than combined with the new one in a hybrid signature. Activation is gated by fork
 heights, and each validator then rotates at a time of its choosing.
 
-The measured costs, in Table 6, reverse a common expectation.
+The measured costs, in Table 7, reverse a common expectation.
 
-**Table 6.** Cost of moving the case-study L2's consensus keys from secp256k1 to
+**Table 7.** Cost of moving the case-study L2's consensus keys from secp256k1 to
 ML-DSA-65.
 
 | | secp256k1 | ML-DSA-65 |
@@ -540,9 +674,9 @@ precompiles: secp256k1 recovery, BN254 addition, multiplication and pairing,
 BLS12-381 operations, KZG point evaluation and secp256r1 verification. A
 precompile cannot be migrated by its users, since it is a consensus rule and its
 callers are often immutable. What decides whether an exposure can be migrated is
-the caller set rather than the precompile (Table 7).
+the caller set rather than the precompile (Table 8).
 
-**Table 7.** Migratability of the EVM's elliptic-curve and pairing precompiles,
+**Table 8.** Migratability of the EVM's elliptic-curve and pairing precompiles,
 determined by their caller sets.
 
 | Precompile | Caller set | Migratable |
@@ -576,15 +710,15 @@ WHIR, and "every component of the compressed proof is hash-based"
 ([Duan et al.](https://eprint.iacr.org/2026/2330)). The bridge does not verify that
 proof directly. Its node requests Ziren's terminal SNARK, a Groth16 proof over
 BN254, and the garbling stack verifies Groth16 or a designated-verifier SNARK over
-BN254 or the binary curve sect233k1. Table 8 maps its surfaces onto the taxonomy.
+BN254 or the binary curve sect233k1. Table 9 maps its surfaces onto the taxonomy.
 
-**Table 8.** The surfaces of GOAT against the taxonomy of Table 1 and the roadmap
+**Table 9.** The surfaces of GOAT against the taxonomy of Table 1 and the roadmap
 of Table 2.
 
 | Row | Surface | Current scheme | Quantum status | Roadmap stage | Owner |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Settlement outputs | secp256k1 / Schnorr | broken | bounded only | Bitcoin |
-| 2 | Peg-in covenant | MuSig2 N-of-N, presigned | broken | bounded only | GOAT, within Bitcoin's output types |
+| 2 | Peg-in covenant | MuSig2 N-of-N, presigned | broken | bounded; SHRINCS replacement measured off chain (section 5.1) | GOAT, within Bitcoin's output types |
 | 3 | Bridge proof system | Ziren, hash-based through the compressed proof; terminal Groth16/BN254 SNARK, garbled pairing-based or designated-verifier verifier, and witness encryption | post-quantum through the compressed proof; broken at the terminal SNARK and the verifiers built on it | replacement measured end to end | GOAT, with ZKM |
 | 4 | Bridge commitments | Winternitz one-time signatures | post-quantum | — | — |
 | 5 | Consensus keys | secp256k1 | broken until rotated | design published | GOAT |
@@ -633,8 +767,8 @@ Plonky3's systems and on Ziren proofs through its binary route, whose Plonky3 an
 Ziren changes are unreviewed and, for the Ethereum-block figures, unpublished, at
 component security levels below a common quantum target, and not on a deployed
 dispute protocol. And several designs discussed, among them BIP-360, BIP-361,
-SHRINCS, Deferred Binding and the Ethereum account proposals, are drafts whose
-details may change.
+SHRINCS, Waystone, Hashstone, P2ST, Deferred Binding and the Ethereum account
+proposals, are drafts whose details may change.
 
 ## 11. Appendix: post-quantum covenant options and PQSB
 
@@ -684,35 +818,40 @@ schemes:
 | SLH-DSA-SHAKE-128s (FIPS 205) | 7,856 B | 32 B | ~32 KB | ~55 KB |
 | SLH-DSA-SHAKE-256f (FIPS 205) | 49,856 B | 64 B | ~200 KB | ~350 KB |
 | Falcon-512 (FN-DSA, pending) | 666 B | 897 B | ~6 KB | ~11 KB |
+| SHRINCS stateful, balanced d=8 | 660 B | 48 B | ~2.8 KB | ~5.0 KB |
+| SHRINCS stateless fallback | 5,777 B | 48 B | ~23 KB | ~41 KB |
 
-*Notes.* Sizes from the PQShield NIST Signatures Zoo (2026-12-02). The N-signer
+*Notes.* Sizes from the PQShield NIST Signatures Zoo (2026-12-02); SHRINCS
+sizes from the draft and shrincs-rs (section 5.1). The N-signer
 column sums signature plus public key bytes for each signer; the script itself
 adds overhead per check. Every signature in the table exceeds the 520 B element
 limit, Falcon-512 included, and so do the ML-DSA-65 and Falcon public keys. None
 of these schemes can be checked in today's Script at any N. The N-signature
-option needs a new leaf type that lifts the element limit. No such leaf type
-has been finalized, and the new limit is still under discussion on Delving
-Bitcoin. Witness bytes cost one weight unit each, so the SLH-DSA-256f set at
+option needs new script rules that lift the element limit. The drafts of section
+4.1 that state a limit set it at 6,000 or 10,000 bytes, which fits every signature in
+the table except those of SLH-DSA-SHAKE-256f and, at 6,000, SLH-DSA-SHAKE-128s; of
+these schemes, Waystone, Hashstone and Hashcover add only SHRINCS. Witness bytes cost one weight unit each, so the SLH-DSA-256f set at
 N=7 (~350 KB) would take most of a standard transaction's 400,000 WU. Falcon is
 the most compact but is not yet a standard and its floating-point sampling is
 hard to make constant-time.
 
-**The presignature graph problem remains.** Section 5's emulation presigns a
-*graph* of transactions — the deposit may be spent along many paths, and the
-graph is what confines it. N individual signatures do not by themselves
-presign a graph; each spend is signed fresh. To preserve the graph property,
-the bridge would need either a post-quantum multi-signature that can presign
-many transactions under one key (none exists in usable form), or a covenant
-mechanism that encodes the graph without a signing key. The N-signature script
-solves the *key recovery* problem but not the *graph presignature* problem.
+**The presignature graph.** Section 5's emulation presigns a *graph* of
+transactions: the deposit may be spent along many paths, and the graph is what
+confines it. An earlier version of this section held that N individual
+signatures cannot presign a graph. They can. Each signer signs every
+transaction of the graph with its own key and deletes the key, and a spend
+carries the N presigned signatures. Confinement then rests, as with MuSig2, on
+one honest deletion. Aggregation never made the graph binding; it only made the
+spend small. A stateful scheme spends one signature of its budget per graph
+transaction, which SHRINCS's stateful trees provide (section 5.1).
 
 **What this option buys.** It removes the discrete-logarithm exposure from the
 covenant key. A quantum adversary who recovers one signer's key cannot sign
-for the others, so the deposit stays confined to the N-of-N rule. It does not
-remove the need for a graph-presignature mechanism, and it costs script size
-linear in N. It also needs a leaf type that lifts the 520 B element limit.
-Given one, the cost is manageable for a small signer set (N=4) with ML-DSA or
-Falcon; for large signer sets or SLH-DSA-256f, it is not.
+for the others, so the deposit stays confined to the N-of-N rule and to the
+presigned graph. It costs witness size linear in N, and it needs script rules that
+lift the 520 B element limit, as the drafts of section 4.1 do. Given those, the cost is
+manageable for a small signer set with SHRINCS, ML-DSA or Falcon; for large
+signer sets or SLH-DSA-256f, it is not.
 
 ### 11.2 PQSB against the surfaces of Table 1
 
@@ -775,8 +914,20 @@ layer's timeline, not the L2's.
 - BIP-360, *Pay-to-Merkle-Root (P2MR)* — <https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki>
 - BIP-361, *Post Quantum Migration and Legacy Signature Sunset* — <https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki>
 - BIP-347, *OP_CAT in Tapscript* — <https://github.com/bitcoin/bips/blob/master/bip-0347.mediawiki>
-- conduition et al., *Handling PQ signatures on the stack*, Delving Bitcoin, 2026-11-27 — <https://delvingbitcoin.org/t/handling-pq-signatures-on-the-stack/3128>- Bitcoin Core, script and policy size limits — <https://github.com/bitcoin/bitcoin/blob/master/src/script/script.h>, <https://github.com/bitcoin/bitcoin/blob/master/src/policy/policy.h>
+- conduition et al., *Handling PQ signatures on the stack*, Delving Bitcoin, 2026-11-27 — <https://delvingbitcoin.org/t/handling-pq-signatures-on-the-stack/3128>
+- Bitcoin Core, script and policy size limits — <https://github.com/bitcoin/bitcoin/blob/master/src/script/script.h>, <https://github.com/bitcoin/bitcoin/blob/master/src/policy/policy.h>
 - SHRINCS Working Group, *SHRINCS: an efficient hash-based signature scheme for Bitcoin (first draft)*, bitcoin-dev, 2026-08-27 — <https://groups.google.com/g/bitcoindev/c/HbVboXIFiG8>, <https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md>
+- P. Wuille, *Waystone: Bitcoin cryptography upgrade proposal*, Delving Bitcoin, 2026-12-17 — <https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789>
+- J. O'Beirne, *Hashstone: Hashcover + P-521*, Delving Bitcoin, 2026-12-19 — <https://delvingbitcoin.org/t/hashstone-hashcover-p-521/3835>; B. Black, E. Voskuil, J. O'Beirne, *Tapscript Leaf Version 0xc2: SHRINCS & P-521 Keys* (draft BIP) — <https://github.com/bitcoin-hashstone/bips/pull/4>
+- J. O'Beirne, *Hashcover*, Delving Bitcoin, 2026-12-11 — <https://delvingbitcoin.org/t/hashcover-safeguard-ecc-break-with-mimimal-change/3559>
+- M. Orlovsky, G. Zucco, *Pay-to-script tree (P2ST) outputs: consensus layer* (draft BIP), Delving Bitcoin, 2026-12-11 — <https://delvingbitcoin.org/t/3552>; M. Orlovsky, *Golditree*, 2026-12-14 — <https://delvingbitcoin.org/t/3663>
+- conduition, E. Heilman, M. Kudinov, notmike, *CHECKSIG Multiplexer* (draft BIP) — <https://github.com/pqc-workgroup/CHECKSIGMUX>
+- P. Gerhart, *Distributed SHRINCS signing with Fantastic Four* — <https://github.com/pGerhart/SHRINCS-MPC>
+- D. Boneh et al., *PRAWNS: Threshold Hash-Based Signatures from Threshold PRFs*, IACR ePrint 2026/2142 — <https://eprint.iacr.org/2026/2142>
+- AppliedPQC, *shrincs-rs*, a SHRINCS reference implementation — <https://github.com/AppliedPQC/shrincs-rs>
+- O. Osuntokun, *Exploring P-521 for Bitcoin: BIP-32, Schnorr and MuSig2*, Delving Bitcoin, 2026-12-16 — <https://delvingbitcoin.org/t/exploring-p-521-for-bitcoin-bip-32-schnorr-and-musig2/3723>; *libp521* — <https://github.com/Roasbeef/libp521>
+- GOAT Network, *MuSig2-P521*, MuSig2 on P-521 — <https://github.com/GOATNetwork/MuSig2-P521>
+- AntoineP et al., *Design for a Bitcoin cryptography upgrade*, Delving Bitcoin, December 2026 — <https://delvingbitcoin.org/t/design-for-a-bitcoin-cryptography-upgrade/3338>
 - Espresso Systems, *Practical Quantum Safe Bitcoin (PQSB)*, December 2026 — <https://github.com/EspressoSystems/PQSB>
 - NIST, FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) — <https://csrc.nist.gov/pubs/fips/204/final>, <https://csrc.nist.gov/pubs/fips/205/final>
 - Post-Quantum Ethereum — <https://pq.ethereum.org/>
